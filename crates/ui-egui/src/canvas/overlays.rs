@@ -7,6 +7,7 @@ use super::{
     Align2, COMPONENT, Color32, CornerRadius, Document, FigApp, NodeId, NodeKind, Point, Pos2, Rect, Shape, Stroke, StrokeKind, Tokens, ToolId,
     doc_c32, pos2, selection_box, selection_frame, semibold, tr, vec2,
 };
+use crate::theme::{radius, text_size};
 use figcraft_doc::{HConstraint, VConstraint};
 
 /// Everything drawn over the rendered page; returns the frame labels drawn (frame, corners on the
@@ -93,7 +94,7 @@ pub(super) fn overlays(app: &FigApp, painter: &egui::Painter, t: &Tokens) -> Vec
     }
     if let Some([x0, y0, x1, y1]) = ov.drop_cell {
         let r = Rect::from_two_pos(app.to_screen(x0, y0), app.to_screen(x1, y1));
-        painter.rect_filled(r, CornerRadius::same(2), accent(painter).gamma_multiply(0.12));
+        painter.rect_filled(r, CornerRadius::same(radius::SMALL), accent(painter).gamma_multiply(0.12));
         let pts = [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()];
         painter.add(Shape::dashed_line(&pts, stroke(accent(painter), 1.5), 4.0, 3.0));
     }
@@ -565,8 +566,8 @@ fn transform_box(
     }
     for c in q.iter().take(handles) {
         let r = Rect::from_center_size(*c, vec2(8.0, 8.0));
-        painter.rect_filled(r, CornerRadius::same(1), Color32::WHITE);
-        painter.rect_stroke(r, CornerRadius::same(1), stroke(col, 1.0), StrokeKind::Inside);
+        painter.rect_filled(r, CornerRadius::same(radius::SMALL), Color32::WHITE);
+        painter.rect_stroke(r, CornerRadius::same(radius::SMALL), stroke(col, 1.0), StrokeKind::Inside);
     }
     if let Some(label) = label.filter(|_| app.session.prefs.show_dimensions) {
         let bottom = q.iter().map(|p| p.y).fold(f32::MIN, f32::max);
@@ -657,9 +658,9 @@ fn constraint_lines(app: &FigApp, painter: &egui::Painter, ds: &figcraft_engine:
 
 /// A canvas readout: white `text` on a `col` pill placed at `at` by `align` (its box returned).
 fn pill(painter: &egui::Painter, at: Pos2, align: Align2, text: String, col: Color32) -> Rect {
-    let galley = painter.layout_no_wrap(text, semibold(11.0), Color32::WHITE);
+    let galley = painter.layout_no_wrap(text, semibold(text_size::BODY), Color32::WHITE);
     let r = align.anchor_size(at, galley.size() + vec2(8.0, 4.0));
-    painter.rect_filled(r, CornerRadius::same(3), crate::theme::under_white(col));
+    painter.rect_filled(r, CornerRadius::same(radius::SMALL), crate::theme::under_white(col));
     painter.galley(r.min + vec2(4.0, 2.0), galley, Color32::WHITE);
     r
 }
@@ -802,8 +803,8 @@ fn vector_overlay(
         let size = if hovered { 9.0 } else { 7.0 };
         let r = Rect::from_center_size(p, vec2(size, size));
         let on = o.selected_vertices.contains(&i);
-        painter.rect_filled(r, CornerRadius::same(5), if on { accent(painter) } else { Color32::WHITE });
-        painter.rect_stroke(r, CornerRadius::same(5), stroke(accent(painter), 1.0), StrokeKind::Inside);
+        painter.rect_filled(r, CornerRadius::same(radius::MEDIUM), if on { accent(painter) } else { Color32::WHITE });
+        painter.rect_stroke(r, CornerRadius::same(radius::MEDIUM), stroke(accent(painter), 1.0), StrokeKind::Inside);
         if o.anchor == Some(i) {
             painter.circle_stroke(p, 7.5, stroke(accent(painter), 1.0));
         }
@@ -820,8 +821,8 @@ fn vector_overlay(
             painter.circle_stroke(p, r, stroke(if a.on { Color32::WHITE } else { col.gamma_multiply(0.7) }, 1.2));
         } else {
             let r = Rect::from_center_size(p, vec2(7.0, 7.0));
-            painter.rect_filled(r, CornerRadius::same(5), Color32::from_white_alpha(160));
-            painter.rect_stroke(r, CornerRadius::same(5), stroke(col.gamma_multiply(0.8), 1.0), StrokeKind::Inside);
+            painter.rect_filled(r, CornerRadius::same(radius::MEDIUM), Color32::from_white_alpha(160));
+            painter.rect_stroke(r, CornerRadius::same(radius::MEDIUM), stroke(col.gamma_multiply(0.8), 1.0), StrokeKind::Inside);
         }
     }
     if let Some([x0, y0, x1, y1]) = ov.rubber.filter(|_| active) {

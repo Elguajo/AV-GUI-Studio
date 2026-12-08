@@ -13,7 +13,7 @@ use crate::FigApp;
 use crate::a11y;
 use crate::i18n::{tr, tr_noop};
 use crate::icons::{self, Icon};
-use crate::theme::{ACCENT, Tokens, regular, semibold};
+use crate::theme::{ACCENT, Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets;
 pub mod home_recents;
 pub mod online;
@@ -100,12 +100,12 @@ pub(crate) fn file_row(ui: &Ui, t: &Tokens, r: Rect, resp: &Response, row: &File
     /// A detail with less room than this is left out rather than shown as a bare ellipsis.
     const MIN_DETAIL: f32 = 48.0;
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     if let Some((icon, tint)) = row.mark {
         icons::paint(ui.painter(), Rect::from_min_size(pos2(r.min.x + 8.0, r.center().y - 8.0), vec2(16.0, 16.0)), icon, tint);
     }
-    let (name_font, detail_font) = (regular(12.0), regular(row.detail_size));
+    let (name_font, detail_font) = (regular(text_size::MEDIUM), regular(row.detail_size));
     let width = |s: &str, font: &egui::FontId| ui.painter().layout_no_wrap(s.to_string(), font.clone(), Color32::WHITE).size().x;
     let room = (r.width() - 40.0).max(0.0);
     let name_w = width(row.name, &name_font);
@@ -157,7 +157,7 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
         let main = Rect::from_min_max(pos2(left.max.x, rect.min.y), rect.max);
         ui.scope_builder(egui::UiBuilder::new().max_rect(main), |ui| {
             egui::ScrollArea::vertical().id_salt("home").auto_shrink([false, false]).show(ui, |ui| {
-                egui::Frame::NONE.inner_margin(egui::Margin::symmetric(40, 24)).show(ui, |ui| {
+                egui::Frame::NONE.inner_margin(crate::theme::margin_xy(space::HUGE, space::XXL)).show(ui, |ui| {
                     ui.spacing_mut().item_spacing = vec2(GAP, 0.0);
                     if app.ui.home_view.file_query.trim().is_empty() {
                         match app.ui.home_view.section {
@@ -218,11 +218,11 @@ fn sidebar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, left: Rect) {
         let current = app.ui.home_view.file_query.trim().is_empty() && app.ui.home_view.section == section;
         a11y::tab(&resp, tr(label), current);
         if current || resp.hovered() {
-            ui.painter().rect_filled(r, CornerRadius::same(5), if current { t.selected_row } else { t.hover });
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), if current { t.selected_row } else { t.hover });
         }
         focus_ring(ui, t, r, &resp, 5);
         icons::paint(ui.painter(), Rect::from_min_size(pos2(r.min.x + 10.0, r.center().y - 8.0), vec2(16.0, 16.0)), icon, t.icon);
-        ui.painter().text(pos2(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, tr(label), regular(12.0), t.text);
+        ui.painter().text(pos2(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, tr(label), regular(text_size::MEDIUM), t.text);
         if resp.clicked() {
             app.ui.home_view.section = section;
             app.ui.home_view.file_query.clear();
@@ -238,13 +238,13 @@ fn sidebar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, left: Rect) {
     let current = app.ui.preferences;
     a11y::button(&resp, tr("Preferences"));
     if current || resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), if current { t.selected_row } else { t.hover });
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), if current { t.selected_row } else { t.hover });
     }
     focus_ring(ui, t, r, &resp, 5);
     icons::paint(ui.painter(), Rect::from_min_size(pos2(r.min.x + 10.0, r.center().y - 8.0), vec2(16.0, 16.0)), Icon::Adjust, t.icon);
-    ui.painter().text(pos2(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, tr("Preferences"), regular(12.0), t.text);
+    ui.painter().text(pos2(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, tr("Preferences"), regular(text_size::MEDIUM), t.text);
     let key_label = figcraft_engine::keymap::display("Cmd+,", crate::shortcuts::platform());
-    ui.painter().text(pos2(r.max.x - 8.0, r.center().y), Align2::RIGHT_CENTER, &key_label, regular(11.0), t.text_secondary);
+    ui.painter().text(pos2(r.max.x - 8.0, r.center().y), Align2::RIGHT_CENTER, &key_label, regular(text_size::BODY), t.text_secondary);
     resp = resp.on_hover_text(format!("{} ({})", tr("Preferences"), key_label));
     if resp.clicked() {
         app.ui.preferences = !app.ui.preferences;
@@ -290,10 +290,10 @@ fn search_results(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
         template_grid(app, ui, t, &templates);
     }
     if count == 0 && templates.is_empty() {
-        ui.label(egui::RichText::new(tr("No files or templates match your search")).font(semibold(13.0)).color(t.text));
-        ui.add_space(6.0);
+        ui.label(egui::RichText::new(tr("No files or templates match your search")).font(semibold(text_size::LARGE)).color(t.text));
+        ui.add_space(space::S);
         widgets::label(ui, tr("Try another search, or browse templates."), t.text_secondary);
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         if widgets::button(ui, tr("Show all templates"), false, true).clicked() {
             app.ui.home_view.file_query.clear();
             app.ui.home_view.section = Section::Templates;
@@ -313,20 +313,20 @@ fn focus_ring(ui: &Ui, t: &Tokens, rect: Rect, resp: &Response, radius: u8) {
 
 /// A card's background and border (lit on hover, ringed with the keyboard on it).
 fn card_frame(ui: &Ui, t: &Tokens, rect: Rect, resp: &Response) {
-    ui.painter().rect_filled(rect, CornerRadius::same(8), if resp.hovered() { t.hover } else { t.panel });
-    ui.painter().rect_stroke(rect, CornerRadius::same(8), Stroke::new(1.0, t.border), StrokeKind::Inside);
+    ui.painter().rect_filled(rect, CornerRadius::same(radius::CARD), if resp.hovered() { t.hover } else { t.panel });
+    ui.painter().rect_stroke(rect, CornerRadius::same(radius::CARD), Stroke::new(1.0, t.border), StrokeKind::Inside);
     focus_ring(ui, t, rect, resp, 8);
 }
 
 fn heading(ui: &mut Ui, t: &Tokens, text: &str) {
-    ui.label(egui::RichText::new(text).font(semibold(18.0)).color(t.text));
-    ui.add_space(24.0);
+    ui.label(egui::RichText::new(text).font(semibold(text_size::DISPLAY)).color(t.text));
+    ui.add_space(space::XXL);
 }
 
 fn subheading(ui: &mut Ui, t: &Tokens, text: &str) {
-    ui.add_space(28.0);
-    ui.label(egui::RichText::new(text).font(semibold(12.0)).color(t.text_secondary));
-    ui.add_space(12.0);
+    ui.add_space(space::XXL);
+    ui.label(egui::RichText::new(text).font(semibold(text_size::MEDIUM)).color(t.text_secondary));
+    ui.add_space(space::L);
 }
 
 /// A card with an icon tile, a title and a line under it; true when chosen.
@@ -335,16 +335,16 @@ fn action_card(ui: &mut Ui, t: &Tokens, icon: Icon, title: &str, sub: &str) -> b
     a11y::button(&resp, title);
     // One line each inside the card; a long translation ends with an ellipsis, in full on hover.
     let text_w = r.width() - 72.0;
-    let (title_shown, sub_shown) = (widgets::elide_font(ui, title, text_w, semibold(12.0)), widgets::elide(ui, sub, text_w));
+    let (title_shown, sub_shown) = (widgets::elide_font(ui, title, text_w, semibold(text_size::MEDIUM)), widgets::elide(ui, sub, text_w));
     if title_shown != title || sub_shown != sub {
         resp = resp.on_hover_text(format!("{title}\n{sub}"));
     }
     card_frame(ui, t, r, &resp);
     let ir = Rect::from_min_size(pos2(r.min.x + 16.0, r.center().y - 16.0), vec2(32.0, 32.0));
-    ui.painter().rect_filled(ir, CornerRadius::same(6), t.accent);
+    ui.painter().rect_filled(ir, CornerRadius::same(radius::MEDIUM), t.accent);
     icons::paint(ui.painter(), ir.shrink(8.0), icon, t.accent_on);
-    ui.painter().text(pos2(r.min.x + 60.0, r.center().y - 8.0), Align2::LEFT_CENTER, title_shown, semibold(12.0), t.text);
-    ui.painter().text(pos2(r.min.x + 60.0, r.center().y + 9.0), Align2::LEFT_CENTER, sub_shown, regular(11.0), t.text_secondary);
+    ui.painter().text(pos2(r.min.x + 60.0, r.center().y - 8.0), Align2::LEFT_CENTER, title_shown, semibold(text_size::MEDIUM), t.text);
+    ui.painter().text(pos2(r.min.x + 60.0, r.center().y + 9.0), Align2::LEFT_CENTER, sub_shown, regular(text_size::BODY), t.text_secondary);
     resp.clicked()
 }
 
@@ -375,7 +375,7 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     });
     opened_join(app);
     if !app.session.prefs.getting_started_dismissed {
-        ui.add_space(28.0);
+        ui.add_space(space::XXL);
         getting_started(app, ui, t);
     }
     open_files(app, ui, t, "");
@@ -384,7 +384,7 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
         subheading(ui, t, tr("Start from a template"));
         let shown: Vec<&Template> = TEMPLATES.iter().take(FIRST_RUN).collect();
         template_grid(app, ui, t, &shown);
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         if widgets::button(ui, tr("See all templates"), false, true).clicked() {
             app.ui.home_view.section = Section::Templates;
         }
@@ -446,8 +446,8 @@ fn getting_started(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     let rows = TIPS.len().div_ceil(columns);
     let (rect, _) = ui.allocate_exact_size(vec2(width, 52.0 + rows as f32 * cell_h + 8.0), Sense::hover());
     a11y::container_bounds(ui, rect);
-    ui.painter().rect_filled(rect, CornerRadius::same(8), t.field);
-    ui.painter().text(rect.min + vec2(16.0, 24.0), Align2::LEFT_CENTER, tr("Getting started"), semibold(13.0), t.text);
+    ui.painter().rect_filled(rect, CornerRadius::same(radius::CARD), t.field);
+    ui.painter().text(rect.min + vec2(16.0, 24.0), Align2::LEFT_CENTER, tr("Getting started"), semibold(text_size::LARGE), t.text);
     let close = Rect::from_min_size(pos2(rect.max.x - 36.0, rect.min.y + 12.0), vec2(24.0, 24.0));
     if widgets::icon_button_at(
         ui,
@@ -465,14 +465,14 @@ fn getting_started(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
             vec2(cell_w - 16.0, cell_h),
         );
         let badge = Rect::from_min_size(cell.min + vec2(0.0, 2.0), vec2(20.0, 20.0));
-        ui.painter().rect_filled(badge, CornerRadius::same(10), t.panel);
-        ui.painter().text(badge.center(), Align2::CENTER_CENTER, (i + 1).to_string(), semibold(10.0), t.text_secondary);
+        ui.painter().rect_filled(badge, CornerRadius::same(radius::FULL), t.panel);
+        ui.painter().text(badge.center(), Align2::CENTER_CENTER, (i + 1).to_string(), semibold(text_size::SMALL), t.text_secondary);
         let x = cell.min.x + 30.0;
-        let title_end = ui.painter().text(pos2(x, cell.min.y + 12.0), Align2::LEFT_CENTER, tr(title), semibold(12.0), t.text).max.x;
+        let title_end = ui.painter().text(pos2(x, cell.min.y + 12.0), Align2::LEFT_CENTER, tr(title), semibold(text_size::MEDIUM), t.text).max.x;
         if let Some(key) = shortcut(command) {
-            ui.painter().text(pos2(title_end + 8.0, cell.min.y + 12.0), Align2::LEFT_CENTER, key, regular(11.0), t.text_tertiary);
+            ui.painter().text(pos2(title_end + 8.0, cell.min.y + 12.0), Align2::LEFT_CENTER, key, regular(text_size::BODY), t.text_tertiary);
         }
-        let galley = lines(ui, tr(line), regular(11.0), t.text_secondary, cell.max.x - x, 2);
+        let galley = lines(ui, tr(line), regular(text_size::BODY), t.text_secondary, cell.max.x - x, 2);
         ui.painter().galley(pos2(x, cell.min.y + 24.0), galley, t.text_secondary);
     }
 }
@@ -514,15 +514,15 @@ fn templates(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
             }
         });
     });
-    ui.add_space(24.0);
+    ui.add_space(space::XXL);
     let (query, kind) = (app.ui.home_view.query.clone(), app.ui.home_view.kind);
     let shown: Vec<&Template> = TEMPLATES.iter().filter(|x| matches(x, &query, kind)).collect();
     if shown.is_empty() {
-        ui.add_space(24.0);
-        ui.label(egui::RichText::new(tr("No templates match your search")).font(semibold(13.0)).color(t.text));
-        ui.add_space(6.0);
-        ui.label(egui::RichText::new(tr("Try another word, or look at every kind.")).font(regular(12.0)).color(t.text_secondary));
-        ui.add_space(14.0);
+        ui.add_space(space::XXL);
+        ui.label(egui::RichText::new(tr("No templates match your search")).font(semibold(text_size::LARGE)).color(t.text));
+        ui.add_space(space::S);
+        ui.label(egui::RichText::new(tr("Try another word, or look at every kind.")).font(regular(text_size::MEDIUM)).color(t.text_secondary));
+        ui.add_space(space::L);
         if widgets::button(ui, tr("Show all templates"), false, true).clicked() {
             app.ui.home_view.query.clear();
             app.ui.home_view.kind = None;
@@ -591,11 +591,23 @@ fn template_card(ui: &mut Ui, t: &Tokens, template: &Template, thumb: Option<&Th
     ui.painter().line_segment([picture.left_bottom(), picture.right_bottom()], Stroke::new(1.0, t.border));
     let (x, w) = (r.min.x + 14.0, CARD_W - 28.0);
     let y = picture.max.y + 20.0;
-    ui.painter().text(pos2(x, y), Align2::LEFT_CENTER, widgets::elide_font(ui, name, w, semibold(12.0)), semibold(12.0), t.text);
-    let galley = lines(ui, description, regular(11.0), t.text_secondary, w, 2);
+    ui.painter().text(
+        pos2(x, y),
+        Align2::LEFT_CENTER,
+        widgets::elide_font(ui, name, w, semibold(text_size::MEDIUM)),
+        semibold(text_size::MEDIUM),
+        t.text,
+    );
+    let galley = lines(ui, description, regular(text_size::BODY), t.text_secondary, w, 2);
     ui.painter().galley(pos2(x, y + 11.0), galley, t.text_secondary);
     let tag = format!("{} · {}", tr(template.kind.label()), template.size);
-    ui.painter().text(pos2(x, r.max.y - 15.0), Align2::LEFT_CENTER, widgets::elide_font(ui, &tag, w, regular(10.0)), regular(10.0), t.text_tertiary);
+    ui.painter().text(
+        pos2(x, r.max.y - 15.0),
+        Align2::LEFT_CENTER,
+        widgets::elide_font(ui, &tag, w, regular(text_size::SMALL)),
+        regular(text_size::SMALL),
+        t.text_tertiary,
+    );
     resp.clicked()
 }
 

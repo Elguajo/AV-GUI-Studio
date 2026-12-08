@@ -2,6 +2,7 @@ use super::{
     Align2, Context, CornerRadius, ExportFormat, ExportSetting, ExportSize, FigApp, Path, RichText, Sense, Stroke, Tokens, Value, export_jobs,
     export_layers, exportable_layers, json, regular, save_one, suggested_name, tr, trf, trn, vec2, window,
 };
+use crate::theme::{radius, space, text_size};
 
 /// A `.fig` Save as result is an export; only native saves report that the document was saved.
 pub(crate) fn file_saved(app: &mut FigApp, result: &Value) {
@@ -90,20 +91,20 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
     window(tr("Export"), ctx).open(&mut open).show(ctx, |ui| {
         ui.set_width(320.0);
         let caption = |ui: &mut egui::Ui, s: &str| {
-            ui.label(RichText::new(s).font(regular(11.0)).color(t.text_secondary));
+            ui.label(RichText::new(s).font(regular(text_size::BODY)).color(t.text_secondary));
         };
         let divider = |ui: &mut egui::Ui| {
-            ui.add_space(10.0);
+            ui.add_space(space::M);
             let (r, _) = ui.allocate_exact_size(vec2(320.0, 1.0), Sense::hover());
             ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(1.0, t.border));
-            ui.add_space(10.0);
+            ui.add_space(space::M);
         };
         let row_tip = |ui: &mut egui::Ui, label: &str, tip: Option<&str>| {
             let (r, resp) = ui.allocate_exact_size(vec2(320.0, 30.0), Sense::click());
             if resp.hovered() {
-                ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+                ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
             }
-            ui.painter().text(r.left_center() + vec2(10.0, 0.0), Align2::LEFT_CENTER, label, regular(12.0), t.text);
+            ui.painter().text(r.left_center() + vec2(10.0, 0.0), Align2::LEFT_CENTER, label, regular(text_size::MEDIUM), t.text);
             match tip {
                 Some(tip) => resp.on_hover_text(tip).clicked(),
                 None => resp.clicked(),
@@ -114,12 +115,12 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
             caption(ui, tr("With the layers' export settings"));
             const SHOWN: usize = 6;
             for j in jobs.iter().take(SHOWN) {
-                ui.label(RichText::new(&j.file).font(regular(12.0)).color(t.text));
+                ui.label(RichText::new(&j.file).font(regular(text_size::MEDIUM)).color(t.text));
             }
             if jobs.len() > SHOWN {
                 caption(ui, &trn("and {n} more", jobs.len() - SHOWN, &[]));
             }
-            ui.add_space(6.0);
+            ui.add_space(space::S);
             let layers = jobs.iter().map(|j| j.id).collect::<std::collections::BTreeSet<_>>().len();
             let label = trn("Export {n} layers", layers, &[]);
             if crate::widgets::button(ui, &label, true, true).clicked() {
@@ -128,7 +129,7 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
             divider(ui);
         }
         caption(ui, &trn("{n} layers as one file", ids.len(), &[]));
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         for p in &presets {
             let label = if p.format.is_raster() { format!("{} @{}", p.format.label(), p.size.label()) } else { p.format.label().to_string() };
             if row_tip(ui, &label, crate::export_panel::format_tip(p.format)) {
@@ -136,14 +137,14 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
             }
         }
         // The PDF preset's print options.
-        ui.add_space(6.0);
+        ui.add_space(space::S);
         caption(ui, tr("PDF print options"));
         if let Some(next) = crate::export_panel::print_options(ui, egui::Id::unique("export_dialog_print"), &print) {
             app.ui.pdf_print = next;
         }
         divider(ui);
         caption(ui, tr("The whole file"));
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         if row(ui, tr(".fig (experimental)")) {
             choice = Some(ExportChoice::Fig);
         }

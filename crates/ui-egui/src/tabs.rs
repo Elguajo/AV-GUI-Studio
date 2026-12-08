@@ -10,7 +10,7 @@ use crate::a11y::Tip;
 use crate::i18n::{tr, trf};
 use crate::icons::{self, Icon};
 use crate::present::{PresentTab, Presenter};
-use crate::theme::{Tokens, regular};
+use crate::theme::{Tokens, radius, regular, text_size};
 use crate::{FigApp, TitleBar};
 
 pub const HEIGHT: f32 = 40.0;
@@ -247,7 +247,7 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
         let nr = Rect::from_center_size(pos2(x + 22.0, rect.center().y), Vec2::splat(BAR_BUTTON));
         let nresp = ui.interact(nr, ui.scope_id().with("newtab"), Sense::click()).tip(crate::shortcuts::tip(tr("New design file"), "file.new"));
         if nresp.hovered() {
-            ui.painter().rect_filled(nr, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(nr, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         icons::paint(ui.painter(), Rect::from_center_size(nr.center(), Vec2::splat(BAR_ICON)), Icon::Plus, t.icon);
         if nresp.clicked() {
@@ -353,7 +353,7 @@ fn theme_toggle(app: &mut FigApp, ui: &mut Ui, t: &Tokens, rect: Rect, buttons_w
     let theme_r = Rect::from_center_size(pos2(rect.max.x - buttons_w - 26.0, rect.center().y), Vec2::splat(BAR_BUTTON));
     let tresp = ui.interact(theme_r, ui.scope_id().with("theme"), Sense::click()).tip(tr("Toggle light/dark theme"));
     if tresp.hovered() {
-        ui.painter().rect_filled(theme_r, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(theme_r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(
         ui.painter(),
@@ -448,7 +448,7 @@ fn preferred_width(app: &FigApp, i: usize) -> f32 {
     let d = &app.session.docs[i];
     let mark_w = if live_mark(app, d.uid).is_some() || live_lost(app, d.uid) { LIVE_MARK_WIDTH } else { 0.0 };
     let dot_w = if d.is_dirty() && mark_w > 0.0 { 12.0 } else { 0.0 };
-    (regular(12.0).size * 0.6 * d.doc.name.chars().count() as f32 + 64.0 + mark_w + dot_w).clamp(120.0, 220.0)
+    (regular(text_size::MEDIUM).size * 0.6 * d.doc.name.chars().count() as f32 + 64.0 + mark_w + dot_w).clamp(120.0, 220.0)
 }
 
 /// A tab's accessible name: `name`, and in a live session whether others get in.
@@ -499,7 +499,7 @@ fn paint_tab(ui: &Ui, t: &Tokens, tab: &TabPaint) {
         &painter,
         pos2(paint_r.min.x + 32.0, paint_r.center().y),
         name,
-        regular(12.0),
+        regular(text_size::MEDIUM),
         t.text.linear_multiply(progress),
         (w - mark_w - if dirty { 72.0 } else { 60.0 }).max(0.0),
     );
@@ -510,13 +510,19 @@ fn paint_tab(ui: &Ui, t: &Tokens, tab: &TabPaint) {
         icons::paint(&painter, at, crate::online::mark(shared), if shared { t.success } else { t.icon_secondary }.linear_multiply(progress));
     }
     if dirty {
-        painter.text(pos2(shown.max.x + 4.0, paint_r.center().y), Align2::LEFT_CENTER, "•", regular(12.0), t.text.linear_multiply(progress));
+        painter.text(
+            pos2(shown.max.x + 4.0, paint_r.center().y),
+            Align2::LEFT_CENTER,
+            "•",
+            regular(text_size::MEDIUM),
+            t.text.linear_multiply(progress),
+        );
     }
     let cr = Rect::from_center_size(close_r.center() + vec2(paint_r.min.x - r.min.x, 0.0), Vec2::splat(20.0));
     // The close target never overlaps the draggable body, including on inactive tabs.
     if hovered || close_hovered || active {
         if close_hovered {
-            painter.rect_filled(cr, CornerRadius::same(4), t.pressed.linear_multiply(progress));
+            painter.rect_filled(cr, CornerRadius::same(radius::MEDIUM), t.pressed.linear_multiply(progress));
         }
         icons::paint(&painter, Rect::from_center_size(cr.center(), Vec2::splat(CLOSE_ICON)), Icon::Close, t.icon_secondary.linear_multiply(progress));
     }
@@ -538,11 +544,11 @@ fn present_tab(ui: &mut Ui, t: &Tokens, tab: &PresentTab, r: Rect, active: bool)
         ui.painter().rect_filled(r, CornerRadius::ZERO, t.hover);
     }
     icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 19.0, r.center().y), Vec2::splat(BAR_ICON)), Icon::Play, t.icon);
-    crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 34.0, r.center().y), &label, regular(12.0), t.text, r.width() - 62.0);
+    crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 34.0, r.center().y), &label, regular(text_size::MEDIUM), t.text, r.width() - 62.0);
     if hovered || active {
         let cr = Rect::from_center_size(close_r.center(), Vec2::splat(20.0));
         if cresp.hovered() {
-            ui.painter().rect_filled(cr, CornerRadius::same(4), t.pressed);
+            ui.painter().rect_filled(cr, CornerRadius::same(radius::MEDIUM), t.pressed);
         }
         icons::paint(ui.painter(), Rect::from_center_size(cr.center(), Vec2::splat(CLOSE_ICON)), Icon::Close, t.icon_secondary);
     }
@@ -557,7 +563,7 @@ fn present_room(room: f32, preferred: &[f32], files: bool) -> f32 {
 }
 
 fn present_tab_width(tab: &PresentTab) -> f32 {
-    (regular(12.0).size * 0.6 * present_tab_name(tab).chars().count() as f32 + 64.0).clamp(140.0, 260.0)
+    (regular(text_size::MEDIUM).size * 0.6 * present_tab_name(tab).chars().count() as f32 + 64.0).clamp(140.0, 260.0)
 }
 
 /// "file - page", or the file alone when the page has no name.

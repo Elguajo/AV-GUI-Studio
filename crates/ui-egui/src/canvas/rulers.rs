@@ -1,6 +1,7 @@
 use super::outline::stroke;
 use super::overlays::accent;
 use super::{Align2, Color32, CornerRadius, Document, FigApp, NodeId, NodeKind, Pos2, Rect, Tokens, pos2, regular, semibold, tr, vec2};
+use crate::theme::{radius, text_size};
 
 /// The layers that get canvas labels and layout grids, in z-order: the page's visible top-level
 /// layers and, inside sections whose contents show, their visible children (sections nest). A
@@ -39,9 +40,9 @@ pub(crate) fn status_label(n: &figcraft_doc::Node) -> Option<(&'static str, Colo
 /// A frame's or section's handoff status as a small pill left-centred on `at`; the pill's area.
 pub(crate) fn status_badge(painter: &egui::Painter, n: &figcraft_doc::Node, at: Pos2) -> Option<Rect> {
     let (label, fill) = status_label(n)?;
-    let galley = painter.layout_no_wrap(label.to_string(), semibold(10.0), Color32::WHITE);
+    let galley = painter.layout_no_wrap(label.to_string(), semibold(text_size::SMALL), Color32::WHITE);
     let r = Rect::from_min_size(pos2(at.x, at.y - galley.size().y / 2.0 - 2.0), galley.size() + vec2(10.0, 4.0));
-    painter.rect_filled(r, CornerRadius::same(4), fill);
+    painter.rect_filled(r, CornerRadius::same(radius::MEDIUM), fill);
     painter.galley(r.min + vec2(5.0, 2.0), galley, Color32::WHITE);
     Some(r)
 }
@@ -73,14 +74,14 @@ pub(super) fn rulers(app: &FigApp, painter: &egui::Painter, t: &Tokens, doc: &Do
     while x <= p1.x {
         let s = app.to_screen(x, 0.0).x;
         painter.line_segment([pos2(s, r.min.y + size - 6.0), pos2(s, r.min.y + size)], stroke(t.text_tertiary, 1.0));
-        painter.text(pos2(s + 2.0, r.min.y + 3.0), Align2::LEFT_TOP, fmt(x), regular(9.0), t.text_secondary);
+        painter.text(pos2(s + 2.0, r.min.y + 3.0), Align2::LEFT_TOP, fmt(x), regular(text_size::MICRO), t.text_secondary);
         x += step;
     }
     let mut y = (p0.y / step).floor() * step;
     while y <= p1.y {
         let s = app.to_screen(0.0, y).y;
         painter.line_segment([pos2(r.min.x + size - 6.0, s), pos2(r.min.x + size, s)], stroke(t.text_tertiary, 1.0));
-        painter.text(pos2(r.min.x + 3.0, s + 2.0), Align2::LEFT_TOP, fmt(y), regular(9.0), t.text_secondary);
+        painter.text(pos2(r.min.x + 3.0, s + 2.0), Align2::LEFT_TOP, fmt(y), regular(text_size::MICRO), t.text_secondary);
         y += step;
     }
     painter.line_segment([pos2(r.min.x, r.min.y + size), pos2(r.max.x, r.min.y + size)], stroke(t.border, 1.0));

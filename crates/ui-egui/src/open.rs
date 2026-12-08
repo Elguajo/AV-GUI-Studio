@@ -2,6 +2,7 @@
 use super::services::browser_can_read;
 use super::services::{ReadFuture, unreadable};
 use super::{OsStr, Path, theme};
+use crate::theme::{radius, text_size};
 
 /// The file types File ▸ Open and a drop on the home screen open.
 pub(crate) const OPEN_EXTENSIONS: &[&str] =
@@ -47,12 +48,12 @@ pub(crate) fn drop_overlay(ctx: &egui::Context, rect: egui::Rect, label: &str) {
     let t = theme::Tokens::get(ctx);
     let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("drop_overlay")));
     let area = rect.shrink(4.0);
-    painter.rect_filled(area, egui::CornerRadius::same(8), t.accent.gamma_multiply(0.12));
-    painter.rect_stroke(area, egui::CornerRadius::same(8), egui::Stroke::new(2.0, theme::ACCENT), egui::StrokeKind::Inside);
-    let galley = painter.layout_no_wrap(label.to_owned(), theme::semibold(14.0), t.text);
+    painter.rect_filled(area, egui::CornerRadius::same(radius::CARD), t.accent.gamma_multiply(0.12));
+    painter.rect_stroke(area, egui::CornerRadius::same(radius::CARD), egui::Stroke::new(2.0, theme::ACCENT), egui::StrokeKind::Inside);
+    let galley = painter.layout_no_wrap(label.to_owned(), theme::semibold(text_size::TITLE), t.text);
     let pill = egui::Rect::from_center_size(area.center(), galley.size() + egui::vec2(32.0, 16.0));
-    painter.rect_filled(pill, egui::CornerRadius::same(8), t.panel);
-    painter.rect_stroke(pill, egui::CornerRadius::same(8), egui::Stroke::new(1.0, theme::ACCENT), egui::StrokeKind::Inside);
+    painter.rect_filled(pill, egui::CornerRadius::same(radius::CARD), t.panel);
+    painter.rect_stroke(pill, egui::CornerRadius::same(radius::CARD), egui::Stroke::new(1.0, theme::ACCENT), egui::StrokeKind::Inside);
     painter.galley(pill.center() - galley.size() / 2.0, galley, t.text);
     // Hovering sends no pointer events on every platform: keep the overlay current.
     ctx.request_repaint();

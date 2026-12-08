@@ -3,6 +3,7 @@ use super::{
     FIELD_H, FieldEdit, FigApp, Id, Lead, MIXED, NodeId, Sense, TextStyle, Tokens, Ui, Value, commit_text, json, pos2, regular, text_style_params,
     tr, trf, trim_num, uniform, vec2, widgets,
 };
+use crate::theme::{space, text_size};
 
 /// Type settings ▸ Variable: the font's named instances, then a slider and a field per visible
 /// axis (values the style name implies show until changed; "Mixed" when the shown styles differ).
@@ -38,11 +39,11 @@ pub(super) fn variable_axes(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], style
         let shown = ui.data(|d| d.get_temp::<f64>(live_id)).or(value).map(|v| round_axis(axis, v));
         // (value, gesture ended)
         let mut set: Option<(Value, bool)> = None;
-        ui.add_space(2.0);
+        ui.add_space(space::XXS);
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 6.0;
+            ui.spacing_mut().item_spacing.x = space::S;
             let (lr, _) = ui.allocate_exact_size(vec2(label_w, FIELD_H), Sense::hover());
-            let name = ui.painter().layout(axis.name.clone(), regular(11.0), t.text, label_w);
+            let name = ui.painter().layout(axis.name.clone(), regular(text_size::BODY), t.text, label_w);
             let tip = trf(
                 "{name} ({tag}): {min} – {max}, default {default}. Double-click the slider to go back to the style's value; Escape while dragging cancels.",
                 &[
@@ -94,8 +95,10 @@ pub(super) fn variable_axes(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], style
         }
     }
     if styles.iter().any(|s| !s.variations.is_empty()) {
-        ui.add_space(8.0);
-        let r = ui.add(egui::Label::new(egui::RichText::new(tr("Reset to style")).font(regular(11.0)).color(t.accent_text)).sense(Sense::click()));
+        ui.add_space(space::M);
+        let r = ui.add(
+            egui::Label::new(egui::RichText::new(tr("Reset to style")).font(regular(text_size::BODY)).color(t.accent_text)).sense(Sense::click()),
+        );
         if r.on_hover_text(tr("Back to the values the font style implies")).clicked() {
             app.run("text.setVariations", json!({"ids": ids, "variations": {}, "replace": true}));
         }
@@ -121,7 +124,7 @@ fn named_instances(
         Some(_) => tr("Custom").to_string(),
         None => tr(MIXED).to_string(),
     };
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     // An inline list (a menu would close the Type settings popover it opens from).
     let open_id = Id::unique("ty_instances_open");
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
@@ -129,7 +132,7 @@ fn named_instances(
         open = !open;
     }
     if open {
-        ui.add_space(2.0);
+        ui.add_space(space::XXS);
         egui::ScrollArea::vertical().id_salt("ty_instances").max_height(220.0).show(ui, |ui| {
             for inst in &face.instances {
                 let mark = if label == inst.name { "✓ " } else { "   " };
@@ -145,7 +148,7 @@ fn named_instances(
         });
     }
     ui.data_mut(|d| d.insert_temp(open_id, open));
-    ui.add_space(2.0);
+    ui.add_space(space::XXS);
 }
 
 /// Axis values snap to whole numbers on wide axes (weight, width…) and tenths on narrow ones.

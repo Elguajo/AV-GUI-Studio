@@ -1,6 +1,7 @@
 use super::{
     Arc, COMPONENT, Color32, CornerRadius, Document, FigApp, NodeId, NodeKind, Point, Pos2, Rect, Shape, Stroke, pos2, regular, semibold, tr, vec2,
 };
+use crate::theme::{radius, text_size};
 
 pub(super) fn stroke(c: Color32, w: f32) -> Stroke {
     Stroke::new(w, c)
@@ -84,7 +85,7 @@ pub(super) fn slot_badges(app: &FigApp, painter: &egui::Painter, doc: &Arc<Docum
         }
         painter.extend(Shape::dashed_line(&[q[0], q[1], q[2], q[3], q[0]], stroke(COMPONENT, 1.0), 4.0, 3.0));
         // The label, when the slot is wide enough on screen to hold it.
-        let galley = painter.layout_no_wrap(name, regular(10.0), COMPONENT);
+        let galley = painter.layout_no_wrap(name, regular(text_size::SMALL), COMPONENT);
         let (w, h) = (galley.size().x + 14.0, galley.size().y.max(11.0));
         if (q[1] - q[0]).length() < w {
             continue;
@@ -127,11 +128,11 @@ pub(super) fn swap_highlight(app: &FigApp, painter: &egui::Painter, doc: &Docume
     let ink = Color32::WHITE;
     painter.add(Shape::convex_polygon(q.to_vec(), COMPONENT.gamma_multiply(0.12), Stroke::NONE));
     quad(painter, q, stroke(COMPONENT, 2.0));
-    let galley = painter.layout_no_wrap(tr("Swap instance").to_string(), semibold(10.0), ink);
+    let galley = painter.layout_no_wrap(tr("Swap instance").to_string(), semibold(text_size::SMALL), ink);
     let size = vec2(galley.size().x + 26.0, 18.0);
     let top = Rect::from_points(&q).min;
     let pill = Rect::from_min_size(pos2(top.x, top.y - size.y - 4.0), size);
-    painter.rect_filled(pill, CornerRadius::same(4), COMPONENT);
+    painter.rect_filled(pill, CornerRadius::same(radius::MEDIUM), COMPONENT);
     crate::icons::paint(
         painter,
         Rect::from_center_size(pos2(pill.min.x + 11.0, pill.center().y), vec2(10.0, 10.0)),

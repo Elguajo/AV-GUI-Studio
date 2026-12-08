@@ -5,6 +5,7 @@ use super::{
     Align2, Color32, CornerRadius, Document, Easing, FigApp, HashSet, Icon, Id, NodeId, Pos2, PresentScale, Presenter, PrototypeSettings, Rect,
     Sense, Stroke, Tokens, Transition, Ui, icons, json, pos2, regular, tr, vec2, widgets,
 };
+use crate::theme::{radius, space, text_size};
 
 /// What the player's top bar asked for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -160,8 +161,8 @@ fn navigation_bar(p: &mut Presenter, ctx: &egui::Context, now: f64) -> Option<St
             egui::Frame::NONE
                 .fill(t.panel)
                 .stroke(Stroke::new(1.0, t.border))
-                .corner_radius(CornerRadius::same(9))
-                .inner_margin(egui::Margin::symmetric(8, 5))
+                .corner_radius(CornerRadius::same(radius::LARGE))
+                .inner_margin(crate::theme::margin_xy(space::M, space::XS))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
                         let prev = index.and_then(|i| i.checked_sub(1)).and_then(|i| frames.get(i)).copied();
@@ -320,14 +321,14 @@ fn link_notice(app: &mut FigApp, p: &mut Presenter, ctx: &egui::Context, id: Id)
             tr("This link opens your mail app to write a message:")
         };
         widgets::label(ui, what, t.text);
-        ui.add(egui::Label::new(egui::RichText::new(url.as_str()).font(regular(11.0)).color(t.text_secondary)).wrap());
-        ui.add_space(8.0);
+        ui.add(egui::Label::new(egui::RichText::new(url.as_str()).font(regular(text_size::BODY)).color(t.text_secondary)).wrap());
+        ui.add_space(space::M);
         if let Some(skip) = skip.as_mut()
             && widgets::checkbox(ui, *skip, tr("Don't show this again"))
         {
             *skip = !*skip;
         }
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.horizontal(|ui| {
             go = widgets::button(ui, tr("Open link"), true, true).clicked();
             cancel = widgets::button(ui, tr("Cancel"), false, true).clicked();

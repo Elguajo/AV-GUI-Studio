@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::FigApp;
 use crate::export_panel::{export_layers, save_one, suggested_name};
 use crate::i18n::{self, tr, tr_noop, trf, trn};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, radius, regular, semibold, space, text_size};
 
 mod batch_rename;
 mod color_profile;
@@ -90,7 +90,7 @@ pub(crate) fn floating<'a>(title: &'a str, ctx: &Context) -> egui::Window<'a> {
     egui::Window::new(title)
         .collapsible(false)
         .resizable(false)
-        .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel).inner_margin(egui::Margin::same(20)))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel).inner_margin(crate::theme::margin(space::XL)))
 }
 
 /// The About window's tabs.
@@ -121,15 +121,15 @@ pub const ABOUT_WIDTH: f32 = 660.0;
 /// A row of tabs (the About window's, the shortcuts panel's): the current one highlighted.
 pub(crate) fn tab_strip<T: Copy + PartialEq>(ui: &mut egui::Ui, t: &Tokens, tabs: &[T], label: fn(T) -> &'static str, current: &mut T) {
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
+        ui.spacing_mut().item_spacing.x = space::XXS;
         for &tab in tabs {
             let label = label(tab);
             let active = *current == tab;
-            let galley = ui.painter().layout_no_wrap(label.into(), semibold(11.0), if active { t.text } else { t.text_secondary });
+            let galley = ui.painter().layout_no_wrap(label.into(), semibold(text_size::BODY), if active { t.text } else { t.text_secondary });
             let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 16.0, 24.0), Sense::click());
             resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, label));
             if active || resp.hovered() {
-                ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+                ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
             }
             ui.painter().galley(egui::pos2(r.min.x + 8.0, r.center().y - galley.size().y / 2.0), galley, t.text);
             if resp.clicked() {
@@ -150,12 +150,14 @@ fn about_body(ui: &mut egui::Ui, t: &Tokens) {
             ui.label(RichText::new(trf("Version {version}", &[("version", &VERSION)])).color(t.text_secondary));
         });
     });
-    ui.add_space(12.0);
+    ui.add_space(space::L);
     ui.label(tr("Design and export native touch panel layouts."));
-    ui.add_space(8.0);
-    ui.add_space(8.0);
+    ui.add_space(space::M);
+    ui.add_space(space::M);
     ui.label(
-        RichText::new(tr("Licensed under MIT or Apache-2.0. See the notices for contributor credits.")).color(t.text_secondary).font(regular(11.0)),
+        RichText::new(tr("Licensed under MIT or Apache-2.0. See the notices for contributor credits."))
+            .color(t.text_secondary)
+            .font(regular(text_size::BODY)),
     );
 }
 
@@ -222,7 +224,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
         window(tr("About AV GUI Studio"), ctx).open(&mut open).show(ctx, |ui| {
             ui.set_width(ABOUT_WIDTH);
             tab_strip(ui, &t, &AboutTab::ALL, AboutTab::label, &mut app.ui.about_tab);
-            ui.add_space(12.0);
+            ui.add_space(space::L);
             match app.ui.about_tab {
                 AboutTab::About => about_body(ui, &t),
                 AboutTab::Contributors => crate::credits::contributors_ui(ui),
@@ -277,12 +279,12 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                     t.text_secondary,
                 );
             }
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             ui.horizontal(|ui| {
                 ui.label(tr("Your name"));
                 crate::live::name_field(app, ui, egui::Id::unique("pref_user_name"), 160.0);
             });
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             ui.horizontal(|ui| {
                 ui.label(tr("Server for online sharing"));
                 // Where Share ▸ Online keeps files and join codes are asked; no key here
@@ -299,7 +301,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
             if prefs.publish_server.is_empty() {
                 crate::widgets::label(ui, tr("Online sharing is off: files are shared on the local network only."), t.text_secondary);
             }
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             ui.horizontal(|ui| {
                 ui.label(tr("Nudge amount"));
                 let mut small = prefs.nudge_small;
@@ -310,11 +312,11 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                     app.run("pref.nudge", json!({"small": small, "big": big}));
                 }
             });
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             interface_size(app, ui, prefs.ui_scale);
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             crate::board_bar::grid_settings(app, ui);
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             ui.horizontal(|ui| {
                 ui.label(tr("Theme"));
                 for (l, c) in [(tr_noop("Light"), "view.themeLight"), (tr_noop("Dark"), "view.themeDark"), (tr_noop("System"), "view.themeSystem")] {
@@ -323,7 +325,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                     }
                 }
             });
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             ui.horizontal(|ui| {
                 ui.label(tr("Language"));
                 // Each language by its own name; System follows the OS (the browser on the web).

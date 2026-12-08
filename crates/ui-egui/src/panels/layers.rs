@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::a11y::{self, Region, RowInfo, Tip};
 use crate::i18n::{tr, trf, trn};
 use crate::icons::{self, Icon};
-use crate::theme::{ACCENT, Tokens, regular, semibold};
+use crate::theme::{ACCENT, Tokens, radius, regular, semibold, space, text_size};
 use crate::{FigApp, LeftTab};
 
 pub const ROW: f32 = 32.0;
@@ -88,7 +88,7 @@ pub fn rail(app: &mut FigApp, ui: &mut Ui) {
     let lr = Rect::from_center_size(pos2(r.center().x, y + 16.0), vec2(36.0, 32.0));
     let lresp = ui.interact(lr, ui.scope_id().with("rail_menu"), Sense::click()).tip(tr("Main menu"));
     if lresp.hovered() || app.ui.main_menu {
-        ui.painter().rect_filled(lr, CornerRadius::same(6), t.hover);
+        ui.painter().rect_filled(lr, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), Rect::from_center_size(lr.center(), vec2(18.0, 18.0)), Icon::Logo, t.icon);
     if lresp.clicked() {
@@ -111,13 +111,13 @@ pub fn rail(app: &mut FigApp, ui: &mut Ui) {
             a11y::tab(&resp, label, active);
         }
         if active {
-            ui.painter().rect_filled(ir, CornerRadius::same(6), t.selected_row);
+            ui.painter().rect_filled(ir, CornerRadius::same(radius::MEDIUM), t.selected_row);
         } else if resp.hovered() {
-            ui.painter().rect_filled(ir, CornerRadius::same(6), t.hover);
+            ui.painter().rect_filled(ir, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         icons::paint(ui.painter(), Rect::from_center_size(ir.center(), Vec2::splat(RAIL_ICON)), icon, if active { t.accent_text } else { t.icon });
-        let shown = crate::widgets::elide_font(ui, label, (r.width() - 6.0).max(0.0), regular(10.0));
-        ui.painter().text(pos2(r.center().x, y + 46.0), Align2::CENTER_CENTER, shown, regular(10.0), t.text);
+        let shown = crate::widgets::elide_font(ui, label, (r.width() - 6.0).max(0.0), regular(text_size::SMALL));
+        ui.painter().text(pos2(r.center().x, y + 46.0), Align2::CENTER_CENTER, shown, regular(text_size::SMALL), t.text);
         if resp.clicked() {
             match tab {
                 Some(tb) => {
@@ -155,23 +155,23 @@ pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
     let align = if rtl { Align2::RIGHT_CENTER } else { Align2::LEFT_CENTER };
     let fx = |x: f32| crate::widgets::flip_x(rtl, head, x);
     if app.ui.left_tab == LeftTab::Assets {
-        ui.painter().text(pos2(fx(head.min.x + 16.0), head.min.y + 24.0), align, tr("Assets"), semibold(13.0), t.text);
+        ui.painter().text(pos2(fx(head.min.x + 16.0), head.min.y + 24.0), align, tr("Assets"), semibold(text_size::LARGE), t.text);
     } else {
         let name = app.session.doc().map(|d| d.name.clone()).unwrap_or_default();
         let nr = Rect::from_min_max(pos2(head.min.x + 14.0, head.min.y + 14.0), pos2(head.max.x - 48.0, head.min.y + 34.0));
         let nr = crate::widgets::flip_rect(rtl, head, nr);
         let start = std::mem::take(&mut app.ui.rename_file);
-        if let (Some(new), _) = crate::widgets::rename_field(ui, Id::unique("filename"), &name, nr, semibold(13.0), start) {
+        if let (Some(new), _) = crate::widgets::rename_field(ui, Id::unique("filename"), &name, nr, semibold(text_size::LARGE), start) {
             app.run("file.rename", json!({"name": new}));
         }
-        ui.painter().text(pos2(fx(head.min.x + 16.0), head.min.y + 46.0), align, tr("Drafts"), regular(11.0), t.text_secondary);
+        ui.painter().text(pos2(fx(head.min.x + 16.0), head.min.y + 46.0), align, tr("Drafts"), regular(text_size::BODY), t.text_secondary);
     }
     let hr = Rect::from_center_size(pos2(fx(head.max.x - 24.0), head.min.y + 24.0), vec2(24.0, 24.0));
     // Minimize, by the file name: "click Minimize next to the file name to collapse the
     // navigation bar, left sidebar, and right sidebar" (Explore the navigation bar and left sidebar).
     let hresp = ui.interact(hr, ui.scope_id().with("hideui"), Sense::click()).tip(tr("Minimize"));
     if hresp.hovered() {
-        ui.painter().rect_filled(hr, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(hr, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(hr), Icon::Panels, t.icon);
     if hresp.clicked() {
@@ -206,14 +206,14 @@ fn pages(app: &mut FigApp, ui: &mut Ui) {
     let tresp = ui.interact(toggle, ui.scope_id().with("pages_toggle"), Sense::click());
     a11y::toggle(&tresp, tr("Pages"), app.ui.pages_open);
     let start = if rtl { Align2::RIGHT_CENTER } else { Align2::LEFT_CENTER };
-    ui.painter().text(pos2(fx(hr.min.x + 16.0), hr.center().y), start, tr("Pages"), semibold(11.0), t.text);
+    ui.painter().text(pos2(fx(hr.min.x + 16.0), hr.center().y), start, tr("Pages"), semibold(text_size::BODY), t.text);
     if tresp.clicked() {
         app.ui.pages_open = !app.ui.pages_open;
     }
     let sr = Rect::from_center_size(pos2(fx(hr.max.x - 50.0), hr.center().y), vec2(24.0, 24.0));
     let sresp = ui.interact(sr, ui.scope_id().with("lsearch"), Sense::click()).tip(tr("Search pages"));
     if sresp.hovered() || app.ui.page_search {
-        ui.painter().rect_filled(sr, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(sr, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(sr), Icon::Search, t.icon);
     let search_id = Id::unique("page_search_field");
@@ -227,7 +227,7 @@ fn pages(app: &mut FigApp, ui: &mut Ui) {
     let ar = Rect::from_center_size(pos2(fx(hr.max.x - 22.0), hr.center().y), vec2(24.0, 24.0));
     let aresp = ui.interact(ar, ui.scope_id().with("addpage"), Sense::click()).tip(tr("Add new page"));
     if aresp.hovered() {
-        ui.painter().rect_filled(ar, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(ar, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(ar), Icon::Plus, t.icon);
     if aresp.clicked() {
@@ -290,7 +290,7 @@ fn pages(app: &mut FigApp, ui: &mut Ui) {
                 // A divider is a line between pages: it opens nothing and takes no layers.
                 ui.painter().line_segment([pos2(r.min.x + 10.0, r.center().y), pos2(r.max.x - 10.0, r.center().y)], Stroke::new(1.0, t.border));
             } else if resp.hovered() || id == cur {
-                ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+                ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
             }
             if dragging.is_some()
                 && id != cur
@@ -298,7 +298,7 @@ fn pages(app: &mut FigApp, ui: &mut Ui) {
                 // The gap between rows counts too.
                 && pointer.is_some_and(|p| resp.interact_rect.expand2(vec2(0.0, 3.0)).contains(p))
             {
-                ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(2.0, ACCENT), egui::StrokeKind::Inside);
+                ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(2.0, ACCENT), egui::StrokeKind::Inside);
                 if ui.input(|i| i.pointer.any_released()) {
                     move_to = Some((id, name.clone()));
                 }
@@ -307,7 +307,7 @@ fn pages(app: &mut FigApp, ui: &mut Ui) {
                 let tr = Rect::from_min_max(pos2(r.min.x + 8.0, r.min.y + 4.0), pos2(r.max.x - 4.0, r.max.y - 4.0));
                 let tr = crate::widgets::flip_rect(rtl, r, tr);
                 let start = ui.data_mut(|d| d.remove_temp::<bool>(page_rename_start_id())).unwrap_or(false);
-                let font = if id == cur { semibold(11.0) } else { regular(11.0) };
+                let font = if id == cur { semibold(text_size::BODY) } else { regular(text_size::BODY) };
                 let (out, open) = crate::widgets::rename_field(ui, Id::unique(("pagename", id)), &name, tr, font, start);
                 if let Some(new) = out {
                     rename_done = Some((id, new));
@@ -317,7 +317,7 @@ fn pages(app: &mut FigApp, ui: &mut Ui) {
                     app.ui.rename_page = None;
                 }
             } else if !divider {
-                let font = if id == cur { semibold(11.0) } else { regular(11.0) };
+                let font = if id == cur { semibold(text_size::BODY) } else { regular(text_size::BODY) };
                 let at = pos2(crate::widgets::flip_x(rtl, r, r.min.x + 10.0), r.center().y);
                 crate::bidi::paint_name_from(ui.painter(), at, rtl, &name, font, t.text, r.width() - 14.0);
             }
@@ -569,7 +569,11 @@ fn row_name(n: &figcraft_doc::Node) -> &str {
 /// The font a row's name is drawn in: top-level frames and sections stand out.
 fn name_font(doc: &Document, page: NodeId, n: &figcraft_doc::Node) -> egui::FontId {
     let top_level = doc.node(n.parent.unwrap_or(page)).is_some_and(|p| p.is_page());
-    if top_level && (n.kind.is_frame_like() || matches!(n.kind, NodeKind::Section { .. })) { semibold(11.0) } else { regular(11.0) }
+    if top_level && (n.kind.is_frame_like() || matches!(n.kind, NodeKind::Section { .. })) {
+        semibold(text_size::BODY)
+    } else {
+        regular(text_size::BODY)
+    }
 }
 
 /// The width the widest of `rows` needs to show its whole name, from the panel's left edge: the
@@ -781,7 +785,7 @@ fn rename_field(app: &mut FigApp, ui: &mut Ui, id: NodeId, depth: usize, name: &
     let rect = Rect::from_min_max(pos2(row_x0(rr, depth) + 32.0, r.min.y + 4.0), pos2(rr.max.x - 4.0, r.max.y - 4.0));
     let rect = crate::widgets::flip_rect(crate::widgets::rtl(ui), rr, rect);
     let start = app.ui.rename.is_some_and(|x| x.start);
-    let (out, open) = crate::widgets::rename_field(ui, rename_id(id), name, rect, regular(11.0), start);
+    let (out, open) = crate::widgets::rename_field(ui, rename_id(id), name, rect, regular(text_size::BODY), start);
     app.ui.rename = open.then_some(Rename { id, start: false });
     out
 }
@@ -876,7 +880,7 @@ fn drop_zone(ui: &mut Ui, p: egui::Pos2, rects: [Rect; 2], x0: f32, id: NodeId, 
         _ => r.center().y,
     };
     if zone == 0 {
-        ui.painter().rect_stroke(rr, CornerRadius::same(5), Stroke::new(2.0, ACCENT), egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(rr, CornerRadius::same(radius::MEDIUM), Stroke::new(2.0, ACCENT), egui::StrokeKind::Inside);
         // Holding over a collapsed group or frame opens it, to drop deeper inside.
         if collapsed {
             open = hold_opens(ui, id);
@@ -1112,9 +1116,14 @@ fn hierarchy_bg(roots: &[Option<NodeId>], i: usize, mut rr: Rect, gap: f32) -> O
 fn paint_row_bg(ui: &Ui, t: &Tokens, rr: Rect, state: [bool; 3], hovered: bool) {
     let [selected, in_selected, is_comp] = state;
     if selected {
-        ui.painter().rect_filled(rr, CornerRadius::same(5), if is_comp { t.component_row } else { t.selected_row });
+        ui.painter().rect_filled(rr, CornerRadius::same(radius::MEDIUM), if is_comp { t.component_row } else { t.selected_row });
     } else if !in_selected && hovered {
-        ui.painter().rect_stroke(rr, CornerRadius::same(5), Stroke::new(1.0, if is_comp { t.component } else { ACCENT }), egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(
+            rr,
+            CornerRadius::same(radius::MEDIUM),
+            Stroke::new(1.0, if is_comp { t.component } else { ACCENT }),
+            egui::StrokeKind::Inside,
+        );
     }
 }
 
@@ -1132,11 +1141,11 @@ fn layers(app: &mut FigApp, ui: &mut Ui) {
     let rtl = crate::widgets::rtl(ui);
     let fx = |x: f32| crate::widgets::flip_x(rtl, hr, x);
     let start = if rtl { Align2::RIGHT_CENTER } else { Align2::LEFT_CENTER };
-    ui.painter().text(pos2(fx(hr.min.x + 16.0), hr.center().y), start, tr("Layers"), semibold(11.0), t.text);
+    ui.painter().text(pos2(fx(hr.min.x + 16.0), hr.center().y), start, tr("Layers"), semibold(text_size::BODY), t.text);
     let sr = Rect::from_center_size(pos2(fx(hr.max.x - 22.0), hr.center().y), vec2(24.0, 24.0));
     let sresp = ui.interact(sr, ui.scope_id().with("layer_search_btn"), Sense::click()).tip(tr("Search layers"));
     if sresp.hovered() || app.ui.layer_search {
-        ui.painter().rect_filled(sr, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(sr, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(sr), Icon::Search, t.icon);
     let search_id = Id::unique("layer_search_field");
@@ -1219,11 +1228,11 @@ fn layers(app: &mut FigApp, ui: &mut Ui) {
             ui.scroll_to_rect(Rect::from_min_size(pos2(left + viewport.min.x, top + i as f32 * pitch), vec2(viewport.width(), ROW)), None);
         }
         if rows.is_empty() {
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
+                ui.add_space(space::XL);
                 let hint = if filter.is_empty() { tr("Add a frame (F) or a shape (R) to get started") } else { tr("No matching layers") };
-                ui.add(egui::Label::new(egui::RichText::new(hint).font(regular(11.0)).color(t.text_secondary)).wrap());
+                ui.add(egui::Label::new(egui::RichText::new(hint).font(regular(text_size::BODY)).color(t.text_secondary)).wrap());
             });
         }
         drag_autoscroll(ui, dragging.is_some());
@@ -1388,7 +1397,7 @@ fn layers(app: &mut FigApp, ui: &mut Ui) {
             1 => doc.node(dg).map(|n| n.name.clone()).unwrap_or_default(),
             n => trn("{n} layers", n, &[]),
         };
-        let galley = crate::bidi::name_galley(ui.painter(), &label, regular(11.0), t.text, 240.0);
+        let galley = crate::bidi::name_galley(ui.painter(), &label, regular(text_size::BODY), t.text, 240.0);
         crate::widgets::drag_ghost(ui.ctx(), p, galley);
         // Over a row that takes no drop (the dragged layers themselves and what is in them).
         if refused {

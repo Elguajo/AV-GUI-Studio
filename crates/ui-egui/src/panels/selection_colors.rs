@@ -14,7 +14,7 @@ use crate::a11y::Tip;
 use crate::colorpicker::PickerTarget;
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
-use crate::theme::Tokens;
+use crate::theme::{Tokens, space, text_size};
 use crate::{FigApp, widgets};
 
 #[derive(Clone)]
@@ -121,7 +121,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, ids: &[NodeId
                                         rect.left_center(),
                                         egui::Align2::LEFT_CENTER,
                                         &name,
-                                        crate::theme::regular(11.0),
+                                        crate::theme::regular(text_size::BODY),
                                         t.text,
                                     );
                                     name_response = Some(child.interact(rect, child.scope_id().with("paint_name"), egui::Sense::click()).tip(name));
@@ -131,7 +131,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, ids: &[NodeId
                                         child.scope_id().with("hex"),
                                         &color.to_hex(),
                                         rect.shrink2(egui::vec2(0.0, 4.0)),
-                                        crate::theme::regular(11.0),
+                                        crate::theme::regular(text_size::BODY),
                                     )
                                 {
                                     if let Some(color) = Color::from_hex_or_name(&hex) {
@@ -215,7 +215,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, ids: &[NodeId
             }
         });
     });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     widgets::separator(ui);
     create_form(app, ui.ctx(), uid);
 }
@@ -297,13 +297,13 @@ fn create_form(app: &mut FigApp, ctx: &egui::Context, document: u64) {
             widgets::swatch(ui, &form.paint, 24.0);
             ui.label(widgets::paint_name(&form.paint));
         });
-        ui.add_space(6.0);
+        ui.add_space(space::S);
         let name = ui.add(egui::TextEdit::singleline(&mut form.name).hint_text(tr("Name")).desired_width(220.0));
         widgets::select_all_on_focus(ui, &name, &form.name);
         if ui.memory(|m| m.focused().is_none()) {
             name.request_focus();
         }
-        ui.add_space(10.0);
+        ui.add_space(space::M);
         let ready = !form.name.trim().is_empty();
         ui.horizontal(|ui| {
             cancel = widgets::button(ui, tr("Cancel"), false, true).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape));

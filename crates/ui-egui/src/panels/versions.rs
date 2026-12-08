@@ -12,7 +12,7 @@ use crate::FigApp;
 use crate::a11y::Tip;
 use crate::i18n::{tr, trf, trn};
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets;
 
 /// Version panel state.
@@ -115,7 +115,7 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
 
     // Header: title, save, close.
     let (head, _) = ui.allocate_exact_size(vec2(w, 48.0), Sense::hover());
-    ui.painter().text(pos2(head.min.x + 16.0, head.center().y), Align2::LEFT_CENTER, tr("Version history"), semibold(13.0), t.text);
+    ui.painter().text(pos2(head.min.x + 16.0, head.center().y), Align2::LEFT_CENTER, tr("Version history"), semibold(text_size::LARGE), t.text);
     let mut bar =
         ui.new_child(egui::UiBuilder::new().max_rect(head.shrink2(vec2(12.0, 12.0))).layout(egui::Layout::right_to_left(egui::Align::Center)));
     if icons::button(&mut bar, Icon::Close, 24.0, false, tr("Close version history")).clicked() {
@@ -129,11 +129,11 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
     ui.painter().line_segment([head.left_bottom(), head.right_bottom()], Stroke::new(1.0, t.border));
 
     if let Some(f) = app.ui.versions.form.as_mut().filter(|f| f.id.is_none() && !f.branch) {
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         if let Some(a) = form(ui, f, tr("Save"), 16.0) {
             action = Some(a);
         }
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         widgets::separator(ui);
     }
 
@@ -164,7 +164,7 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
             if let Some(a) = form(ui, f, tr("Create"), 16.0) {
                 action = Some(a);
             }
-            ui.add_space(8.0);
+            ui.add_space(space::M);
         }
         ui.spacing_mut().item_spacing.y = 0.0;
         for b in &branches {
@@ -179,10 +179,10 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
                 Tokens::get(ui.ctx()).text_secondary,
             );
         }
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         widgets::separator(ui);
         // Rows touch so the timeline is continuous.
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         if current_row(ui, !rows.is_empty(), previewing.is_none()) {
             action = Some(Action::ExitPreview);
         }
@@ -219,20 +219,20 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
             i += 1;
         }
         if rows.is_empty() {
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
+                ui.add_space(space::XL);
                 ui.add(
                     egui::Label::new(
                         egui::RichText::new(tr("No saved versions yet. Save a version to mark a point in your work you can come back to."))
-                            .font(regular(11.0))
+                            .font(regular(text_size::BODY))
                             .color(t.text_secondary),
                     )
                     .wrap(),
                 );
             });
         }
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
     });
     if let Some(a) = action {
         act(app, a, &rows);
@@ -318,7 +318,12 @@ fn form(ui: &mut Ui, f: &mut Form, submit: &str, indent: f32) -> Option<Action> 
     let t = Tokens::get(ui.ctx());
     let mut out = None;
     let field = |ui: &mut Ui, add: &mut dyn FnMut(&mut Ui) -> egui::Response| {
-        egui::Frame::NONE.fill(t.field).corner_radius(CornerRadius::same(5)).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, add).inner
+        egui::Frame::NONE
+            .fill(t.field)
+            .corner_radius(CornerRadius::same(radius::MEDIUM))
+            .inner_margin(crate::theme::margin_xy(space::M, space::XS))
+            .show(ui, add)
+            .inner
     };
     ui.horizontal(|ui| {
         ui.add_space(indent);
@@ -327,14 +332,16 @@ fn form(ui: &mut Ui, f: &mut Form, submit: &str, indent: f32) -> Option<Action> 
             let w = ui.available_width() - 16.0;
             let hint = if f.branch { tr("Branch name") } else { tr("Title") };
             let title = field(ui, &mut |ui| {
-                ui.add(egui::TextEdit::singleline(&mut f.name).hint_text(hint).font(regular(11.0)).frame(egui::Frame::NONE).desired_width(w))
+                ui.add(
+                    egui::TextEdit::singleline(&mut f.name).hint_text(hint).font(regular(text_size::BODY)).frame(egui::Frame::NONE).desired_width(w),
+                )
             });
             crate::a11y::text(&title, hint, &f.name);
             crate::widgets::select_all_on_focus(ui, &title, &f.name);
             if std::mem::take(&mut f.focus) {
                 title.request_focus();
             }
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             let desc = if f.branch {
                 title.clone()
             } else {
@@ -342,7 +349,7 @@ fn form(ui: &mut Ui, f: &mut Form, submit: &str, indent: f32) -> Option<Action> 
                     ui.add(
                         egui::TextEdit::multiline(&mut f.description)
                             .hint_text(tr("Describe what changed"))
-                            .font(regular(11.0))
+                            .font(regular(text_size::BODY))
                             .frame(egui::Frame::NONE)
                             .desired_rows(3)
                             .desired_width(w),
@@ -359,7 +366,7 @@ fn form(ui: &mut Ui, f: &mut Form, submit: &str, indent: f32) -> Option<Action> 
             } else if can_submit && ((title.lost_focus() && enter) || (desc.has_focus() && cmd_enter)) {
                 out = Some(Action::Submit);
             }
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             match buttons(ui, submit, can_submit) {
                 Some(true) => out = Some(Action::Submit),
                 Some(false) => out = Some(Action::CancelForm),
@@ -399,7 +406,7 @@ fn current_row(ui: &mut Ui, more: bool, active: bool) -> bool {
         ui.painter().rect_filled(r, CornerRadius::ZERO, t.hover);
     }
     timeline(ui, r, r.center().y, false, more, true);
-    ui.painter().text(pos2(r.min.x + TEXT_X, r.center().y), Align2::LEFT_CENTER, tr("Current version"), semibold(11.0), t.text);
+    ui.painter().text(pos2(r.min.x + TEXT_X, r.center().y), Align2::LEFT_CENTER, tr("Current version"), semibold(text_size::BODY), t.text);
     !active && resp.on_hover_text(tr("Back to the current version")).clicked()
 }
 
@@ -411,7 +418,7 @@ fn version_row(ui: &mut Ui, row: &Row, last: bool, previewing: bool) -> Option<A
     let text_w = (w - TEXT_X - 36.0).max(40.0);
     // Up to three lines of description, then an ellipsis.
     let desc = (!row.description.is_empty()).then(|| {
-        let mut job = egui::text::LayoutJob::simple(row.description.clone(), regular(11.0), t.text, text_w);
+        let mut job = egui::text::LayoutJob::simple(row.description.clone(), regular(text_size::BODY), t.text, text_w);
         job.wrap.max_rows = 3;
         ui.painter().layout_job(job)
     });
@@ -427,8 +434,8 @@ fn version_row(ui: &mut Ui, row: &Row, last: bool, previewing: bool) -> Option<A
     timeline(ui, r, name_y, true, !last, false);
     let clip = Rect::from_min_max(pos2(r.min.x + TEXT_X, r.min.y), pos2(r.min.x + TEXT_X + text_w, r.max.y));
     let p = ui.painter().with_clip_rect(clip);
-    p.text(pos2(clip.min.x, name_y), Align2::LEFT_CENTER, &row.name, semibold(11.0), t.text);
-    p.text(pos2(clip.min.x, name_y + 16.0), Align2::LEFT_CENTER, crate::comments::ago_long(row.time), regular(11.0), t.text_secondary);
+    p.text(pos2(clip.min.x, name_y), Align2::LEFT_CENTER, &row.name, semibold(text_size::BODY), t.text);
+    p.text(pos2(clip.min.x, name_y + 16.0), Align2::LEFT_CENTER, crate::comments::ago_long(row.time), regular(text_size::BODY), t.text_secondary);
     if let Some(g) = desc {
         p.galley(pos2(clip.min.x, name_y + 26.0), g, t.text);
     }
@@ -439,7 +446,7 @@ fn version_row(ui: &mut Ui, row: &Row, last: bool, previewing: bool) -> Option<A
     let menu_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&more));
     if hovered || menu_open {
         if more.hovered() || menu_open {
-            ui.painter().rect_filled(br, CornerRadius::same(5), t.pressed);
+            ui.painter().rect_filled(br, CornerRadius::same(radius::MEDIUM), t.pressed);
         }
         icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(br), Icon::Dots, t.icon);
     }
@@ -485,16 +492,16 @@ fn branch_row(ui: &mut Ui, b: &BranchRow) -> Option<Action> {
     };
     let clip = Rect::from_min_max(pos2(r.min.x + 16.0, r.min.y), pos2(r.max.x - 40.0, r.max.y));
     let p = ui.painter().with_clip_rect(clip);
-    p.text(pos2(clip.min.x, r.min.y + 15.0), Align2::LEFT_CENTER, &b.name, semibold(11.0), if active { t.text } else { t.text_secondary });
+    p.text(pos2(clip.min.x, r.min.y + 15.0), Align2::LEFT_CENTER, &b.name, semibold(text_size::BODY), if active { t.text } else { t.text_secondary });
     let sub = format!("{state} · {}", crate::comments::ago_long(b.time));
-    p.text(pos2(clip.min.x, r.min.y + 31.0), Align2::LEFT_CENTER, sub, regular(11.0), t.text_secondary);
+    p.text(pos2(clip.min.x, r.min.y + 31.0), Align2::LEFT_CENTER, sub, regular(text_size::BODY), t.text_secondary);
     let mut out = None;
     let br = Rect::from_center_size(pos2(r.max.x - 22.0, r.min.y + 15.0), vec2(24.0, 24.0));
     let more = ui.interact(br, Id::unique(("branch_more", &b.id)), Sense::click());
     let menu_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&more));
     if hovered || menu_open {
         if more.hovered() || menu_open {
-            ui.painter().rect_filled(br, CornerRadius::same(5), t.pressed);
+            ui.painter().rect_filled(br, CornerRadius::same(radius::MEDIUM), t.pressed);
         }
         icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(br), Icon::Dots, t.icon);
     }
@@ -528,10 +535,10 @@ pub fn preview_banner(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) {
     let action = widgets::canvas_banner(ctx, Id::unique("version_preview_banner"), canvas, |ui| {
         let mut action = None;
         icons::paint(ui.painter(), Rect::from_center_size(ui.cursor().min + vec2(7.0, 12.0), vec2(14.0, 14.0)), Icon::Clock, t.icon_secondary);
-        ui.add_space(20.0);
-        ui.label(egui::RichText::new(trf("Viewing “{name}”", &[("name", &name)])).font(semibold(11.0)).color(t.text));
-        ui.label(egui::RichText::new(crate::comments::ago_long(time)).font(regular(11.0)).color(t.text_secondary));
-        ui.add_space(4.0);
+        ui.add_space(space::XL);
+        ui.label(egui::RichText::new(trf("Viewing “{name}”", &[("name", &name)])).font(semibold(text_size::BODY)).color(t.text));
+        ui.label(egui::RichText::new(crate::comments::ago_long(time)).font(regular(text_size::BODY)).color(t.text_secondary));
+        ui.add_space(space::XS);
         if widgets::button(ui, tr("Back to current"), false, true).clicked() {
             action = Some(false);
         }
@@ -564,16 +571,16 @@ fn autosave_group(ui: &mut Ui, n: usize, open: bool, last: bool) -> bool {
     let chevron = Rect::from_center_size(pos2(r.min.x + TEXT_X + 6.0, r.center().y), vec2(12.0, 12.0));
     icons::paint(ui.painter(), chevron, if open { Icon::Chevron } else { Icon::ChevronRight }, t.icon_secondary);
     let label = trn("{n} autosave versions", n, &[]);
-    ui.painter().text(pos2(chevron.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, label, regular(11.0), t.text_secondary);
+    ui.painter().text(pos2(chevron.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, label, regular(text_size::BODY), t.text_secondary);
     resp.on_hover_text(if open { tr("Fold autosaves") } else { tr("Show autosaves") }).clicked()
 }
 
 /// A row holding a form (rename, delete confirmation), with the timeline running past it.
 fn inline_row(ui: &mut Ui, last: bool, add: impl FnOnce(&mut Ui) -> Option<Action>) -> Option<Action> {
     let top = ui.cursor().min.y;
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     let a = add(ui);
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     let r = Rect::from_min_max(pos2(ui.min_rect().min.x, top), pos2(ui.min_rect().max.x, ui.cursor().min.y));
     timeline(ui, r, top + 20.0, true, !last, false);
     a
@@ -585,11 +592,13 @@ fn confirm_row(ui: &mut Ui, row: &Row) -> Option<Action> {
     egui::Frame::NONE.inner_margin(egui::Margin { left: TEXT_X as i8, right: 16, top: 4, bottom: 0 }).show(ui, |ui| {
         ui.add(
             egui::Label::new(
-                egui::RichText::new(trf("Delete “{name}”? This can't be undone.", &[("name", &row.name)])).font(regular(11.0)).color(t.text),
+                egui::RichText::new(trf("Delete “{name}”? This can't be undone.", &[("name", &row.name)]))
+                    .font(regular(text_size::BODY))
+                    .color(t.text),
             )
             .wrap(),
         );
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         out = buttons(ui, tr("Delete"), true).map(|delete| if delete { Action::Delete(row.id.clone()) } else { Action::CancelDelete });
     });
     out
@@ -600,7 +609,7 @@ fn confirm_row(ui: &mut Ui, row: &Row) -> Option<Action> {
 fn buttons(ui: &mut Ui, primary: &str, enabled: bool) -> Option<bool> {
     let size = vec2(ui.available_width(), widgets::FIELD_H);
     ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
+        ui.spacing_mut().item_spacing.x = space::M;
         let ok = widgets::button(ui, primary, true, enabled).clicked();
         let cancel = widgets::button(ui, tr("Cancel"), false, true).clicked();
         if ok { Some(true) } else { cancel.then_some(false) }

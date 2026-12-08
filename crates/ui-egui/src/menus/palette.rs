@@ -2,6 +2,7 @@ use super::{
     Align2, Color32, CornerRadius, FigApp, Id, MENU, Rect, SEP, Sense, Stroke, StrokeKind, Tokens, Ui, available, i18n, invoke, json, pos2,
     pretty_shortcut, record_recent, regular, tr, vec2,
 };
+use crate::theme::{radius, space, text_size};
 
 /// The Actions palette's tab.
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -62,10 +63,10 @@ pub(super) fn palette(app: &mut FigApp, ctx: &egui::Context) {
     egui::Area::new(Id::unique("palette")).fixed_pos(area.min).order(egui::Order::Foreground).show(ctx, |ui| {
         egui::Frame::NONE
             .fill(t.panel)
-            .corner_radius(CornerRadius::same(13))
+            .corner_radius(CornerRadius::same(radius::LARGE))
             .stroke(Stroke::new(1.0, t.border))
             .shadow(egui::Shadow { offset: [0, 8], blur: 32, spread: 0, color: t.shadow })
-            .inner_margin(egui::Margin::same(8))
+            .inner_margin(crate::theme::margin(space::M))
             .show(ui, |ui| {
                 // Same outer width as the toolbar pill, and a fixed height: switching tabs
                 // never resizes the panel.
@@ -76,8 +77,8 @@ pub(super) fn palette(app: &mut FigApp, ctx: &egui::Context) {
                     egui::TextEdit::singleline(&mut q)
                         .hint_text(tr("Search actions, layers and tools"))
                         .desired_width(inner - 16.0)
-                        .font(regular(14.0))
-                        .frame(egui::Frame::NONE.inner_margin(egui::Margin::same(8))),
+                        .font(regular(text_size::TITLE))
+                        .frame(egui::Frame::NONE.inner_margin(crate::theme::margin(space::M))),
                 );
                 r.request_focus();
                 crate::widgets::select_all_on_focus(ui, &r, &q);
@@ -85,20 +86,24 @@ pub(super) fn palette(app: &mut FigApp, ctx: &egui::Context) {
                 if r.changed() {
                     app.ui.palette_hi = 0;
                 }
-                ui.add_space(4.0);
+                ui.add_space(space::XS);
                 // Tabs: All, Assets, Plugins & widgets.
                 let tabs = [(PaletteTab::All, tr("All")), (PaletteTab::Assets, tr("Assets")), (PaletteTab::Plugins, tr("Plugins & widgets"))];
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing = vec2(4.0, 0.0);
+                    ui.spacing_mut().item_spacing = vec2(space::XS, 0.0);
                     for (tab, label) in tabs {
                         let active = app.ui.palette_tab == tab;
                         // The frame stays on for every tab (transparent when idle) so the
                         // active pill never moves its neighbours.
                         let resp = ui.add(
-                            egui::Button::new(egui::RichText::new(label).size(12.0).color(if active { t.text } else { t.text_secondary }))
-                                .frame(true)
-                                .fill(if active { t.hover } else { Color32::TRANSPARENT })
-                                .corner_radius(CornerRadius::same(6)),
+                            egui::Button::new(egui::RichText::new(label).size(text_size::MEDIUM).color(if active {
+                                t.text
+                            } else {
+                                t.text_secondary
+                            }))
+                            .frame(true)
+                            .fill(if active { t.hover } else { Color32::TRANSPARENT })
+                            .corner_radius(CornerRadius::same(radius::MEDIUM)),
                         );
                         if resp.clicked() {
                             app.ui.palette_tab = tab;
@@ -106,7 +111,7 @@ pub(super) fn palette(app: &mut FigApp, ctx: &egui::Context) {
                         }
                     }
                 });
-                ui.add_space(4.0);
+                ui.add_space(space::XS);
                 let sections = palette_sections(app, &q, app.ui.palette_tab);
                 let count = sections.iter().map(|(_, rows)| rows.len()).sum::<usize>();
                 // At either end it stays where it was.
@@ -213,9 +218,9 @@ pub(crate) struct ActionRow {
 
 /// A section header with its rows.
 fn section(ui: &mut Ui, t: &Tokens, name: &str, rows: impl FnOnce(&mut Ui)) {
-    ui.add_space(10.0);
-    ui.painter().text(pos2(ui.min_rect().min.x + 10.0, ui.cursor().min.y + 8.0), Align2::LEFT_TOP, name, regular(12.5), t.text_secondary);
-    ui.add_space(22.0);
+    ui.add_space(space::M);
+    ui.painter().text(pos2(ui.min_rect().min.x + 10.0, ui.cursor().min.y + 8.0), Align2::LEFT_TOP, name, regular(text_size::LARGE), t.text_secondary);
+    ui.add_space(space::XXL);
     rows(ui);
 }
 
@@ -227,17 +232,17 @@ fn draw_row(ui: &mut Ui, t: &Tokens, row: &ActionRow, highlighted: bool) -> egui
     // The highlight pill stays inside the row: it never touches the panel's edges.
     let pill = r.shrink2(vec2(4.0, 1.0));
     if highlighted {
-        ui.painter().rect_filled(pill, CornerRadius::same(6), t.hover);
+        ui.painter().rect_filled(pill, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let mut label_x = r.min.x + 10.0;
     if let Some(letter) = row.tile {
         let tile = Rect::from_center_size(pos2(r.min.x + 20.0, r.center().y), vec2(18.0, 18.0));
-        ui.painter().rect_filled(tile, CornerRadius::same(5), t.hover);
-        ui.painter().text(tile.center(), Align2::CENTER_CENTER, letter.to_string(), regular(11.0), t.text);
+        ui.painter().rect_filled(tile, CornerRadius::same(radius::MEDIUM), t.hover);
+        ui.painter().text(tile.center(), Align2::CENTER_CENTER, letter.to_string(), regular(text_size::BODY), t.text);
         label_x = r.min.x + 38.0;
     }
-    ui.painter().text(pos2(label_x, r.center().y), Align2::LEFT_CENTER, &row.label, regular(13.0), t.text);
-    ui.painter().text(pos2(r.max.x - 10.0, r.center().y), Align2::RIGHT_CENTER, &row.hint, regular(11.0), t.text_secondary);
+    ui.painter().text(pos2(label_x, r.center().y), Align2::LEFT_CENTER, &row.label, regular(text_size::LARGE), t.text);
+    ui.painter().text(pos2(r.max.x - 10.0, r.center().y), Align2::RIGHT_CENTER, &row.hint, regular(text_size::BODY), t.text_secondary);
     resp
 }
 

@@ -14,7 +14,7 @@ use crate::a11y::Tip;
 use crate::i18n::{tr, tr_noop, trf};
 use crate::icons::{self, Icon};
 use crate::popover::{Hold, Open, Popover};
-use crate::theme::{Tokens, doc_c32, regular};
+use crate::theme::{Tokens, doc_c32, radius, regular, space, text_size};
 use crate::widgets;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -268,8 +268,8 @@ fn model_fields(ui: &mut Ui, c: Color) -> Option<(Color, bool)> {
     let mut out: Option<Color> = None;
     let mut done = true;
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
-        ui.spacing_mut().item_spacing.x = 4.0;
+        ui.add_space(space::XL);
+        ui.spacing_mut().item_spacing.x = space::XS;
         // "LCH" and "OKLCH" need a wider dropdown; their fields and alpha give up the room.
         let wide = matches!(MODELS.get(model).copied(), Some("LCH" | "OKLCH"));
         let resp = widgets::dropdown(ui, MODELS.get(model).copied().unwrap_or("Hex"), if wide { 66.0 } else { 52.0 }, None);
@@ -679,9 +679,9 @@ fn image_well(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &Pain
         let shown = Rect::from_center_size(frame.center(), vec2(tw * k, th * k));
         ui.painter().image(tex.id(), shown, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
     }
-    ui.painter().rect_stroke(frame, CornerRadius::same(4), Stroke::new(1.0, t.border), StrokeKind::Inside);
+    ui.painter().rect_stroke(frame, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), StrokeKind::Inside);
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         if widgets::button(ui, tr("Upload from computer"), false, true).clicked() {
             upload_image(app, target);
         }
@@ -712,7 +712,7 @@ fn paint_type_row(ui: &mut Ui, app: &mut FigApp, target: &PickerTarget, paint: &
         PaintKind::Pattern(_) => 6,
     };
     ui.horizontal(|ui| {
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         if let Some(i) = widgets::segmented(ui, &kinds, Some(active), 30.0) {
             let base = paint.preview_color();
             let choosing = i == 5;
@@ -748,7 +748,7 @@ fn paint_type_row(ui: &mut Ui, app: &mut FigApp, target: &PickerTarget, paint: &
 /// The paint's own blend mode dropdown.
 fn blend_row(ui: &mut Ui, app: &mut FigApp, target: &PickerTarget, paint: &mut Paint) {
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let resp = widgets::dropdown(ui, tr(paint.blend.label()), 208.0, Some(Icon::Blend)).on_hover_text(tr("Blend mode"));
         crate::right::menu_popup(&resp).width(200.0).show(|ui| {
             let ctx = ui.ctx().clone();
@@ -778,7 +778,7 @@ pub(crate) fn crop_on_canvas(app: &FigApp, target: &PickerTarget) -> Option<(Nod
 /// The image paint's scale mode, rotation, colour profile, presets and filter sliders.
 fn image_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &mut Paint, mut img: ImagePaint, t: &Tokens) {
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let resp = widgets::dropdown(ui, tr(&format!("{:?}", img.scale_mode)), 100.0, None);
         crate::right::menu_popup(&resp).show(|ui| {
             for (l, m) in [
@@ -819,9 +819,9 @@ fn image_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &
         Some(name) => name,
     };
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let text = trf("Color profile: {name}", &[("name", &source)]);
-        ui.add(egui::Label::new(egui::RichText::new(text).font(regular(11.0)).color(t.text_secondary)).truncate());
+        ui.add(egui::Label::new(egui::RichText::new(text).font(regular(text_size::BODY)).color(t.text_secondary)).truncate());
     });
     image_presets(app, ui, target, paint, img.filters);
     for (label, val) in [
@@ -834,10 +834,10 @@ fn image_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &
         (tr_noop("Shadows"), img.filters.shadows),
     ] {
         ui.horizontal(|ui| {
-            ui.add_space(16.0);
+            ui.add_space(space::XL);
             // Labels share a column so the sliders line up.
             let (lr, _) = ui.allocate_exact_size(vec2(72.0, 18.0), Sense::hover());
-            ui.painter().text(lr.left_center(), Align2::LEFT_CENTER, tr(label), regular(11.0), t.text);
+            ui.painter().text(lr.left_center(), Align2::LEFT_CENTER, tr(label), regular(text_size::BODY), t.text);
             let mut v = val;
             let r = ui.add(egui::Slider::new(&mut v, -1.0..=1.0).show_value(false));
             if r.changed() {
@@ -891,10 +891,10 @@ fn gradient_controls(
         let x = bar.min.x + s.position * bar.width();
         let r = Rect::from_center_size(pos2(x, bar.center().y), vec2(12.0, 18.0));
         let resp = ui.interact(r, Id::unique(("cp_stopk", i)), Sense::click_and_drag());
-        ui.painter().rect_filled(r, CornerRadius::same(3), doc_c32(ui.ctx(), s.color.with_alpha(1.0)));
+        ui.painter().rect_filled(r, CornerRadius::same(radius::SMALL), doc_c32(ui.ctx(), s.color.with_alpha(1.0)));
         ui.painter().rect_stroke(
             r,
-            CornerRadius::same(3),
+            CornerRadius::same(radius::SMALL),
             Stroke::new(if i == sel { 2.0 } else { 1.0 }, if i == sel { crate::theme::ACCENT } else { Color32::WHITE }),
             StrokeKind::Outside,
         );
@@ -932,7 +932,7 @@ fn gradient_controls(
     }
     let edit_color = g.stops.get(sel).map(|s| s.color);
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         if ui.small_button(tr("Remove stop")).clicked() && g.stops.len() > 2 {
             g.stops.remove(sel);
             ui.data_mut(|d| d.insert_temp(sel_stop_id, 0usize));
@@ -960,15 +960,15 @@ fn gradient_controls(
         let field = format!("{}/{index}/stops/{sel}/color", if *fills { "fills" } else { "strokes" });
         let stop = g.stops.get(sel).map(|s| s.color);
         ui.horizontal(|ui| {
-            ui.add_space(16.0);
+            ui.add_space(space::XL);
             crate::variable_ui::bindable(app, ui, ids, &field, figcraft_doc::VariableType::Color, 208.0, |_, ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(208.0, widgets::FIELD_H), Sense::hover());
-                ui.painter().rect_filled(r, CornerRadius::same(5), t.field);
+                ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.field);
                 let sw = Rect::from_center_size(pos2(r.min.x + 13.0, r.center().y), vec2(14.0, 14.0));
                 if let Some(c) = stop {
                     widgets::paint_swatch(ui.painter(), sw, &Paint::solid(c));
                     let text = trf("Stop {n}  {hex}", &[("n", &(sel + 1)), ("hex", &c.to_hex())]);
-                    ui.painter().text(pos2(sw.max.x + 8.0, r.center().y), Align2::LEFT_CENTER, text, regular(11.0), t.text);
+                    ui.painter().text(pos2(sw.max.x + 8.0, r.center().y), Align2::LEFT_CENTER, text, regular(text_size::BODY), t.text);
                 }
             });
         });
@@ -1048,7 +1048,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
     let mut held: Vec<Rect> = app.ui.picker_button.into_iter().collect();
     held.extend(crate::variable_ui::picker_rect(ctx));
     let closed = pop.show(ctx, open, Hold { rects: &held, escape: false }, |ui| {
-        ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+        ui.spacing_mut().item_spacing = vec2(space::M, space::M);
         // The eyedropper's colour goes to this picker's paint (a stroke, an effect, a gradient stop...).
         if let Some(c) = app.session.tool.picked.take() {
             set_color(app, &target, &mut paint, c, stop_id(), ui);
@@ -1165,7 +1165,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
         let doc_colors = page_colors(app, ui);
         if !doc_colors.is_empty() {
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
+                ui.add_space(space::XL);
                 widgets::label(ui, tr("On this page"), t.text_secondary);
             });
             // Inset on both sides: `add_space` would only indent the first row of a wrap.
@@ -1181,7 +1181,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
         let recent = app.session.recent_colors.clone();
         if !recent.is_empty() {
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
+                ui.add_space(space::XL);
                 widgets::label(ui, tr("Recent"), t.text_secondary);
             });
             inset(ui, |ui| {
@@ -1192,7 +1192,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
                 }
             });
         }
-        ui.add_space(12.0);
+        ui.add_space(space::L);
     });
     if closed {
         set_image_pending(ctx, None);
@@ -1226,14 +1226,14 @@ pub fn close(app: &mut FigApp) {
 
 /// Swatches wrapped in rows inset 16 points from both sides of the picker.
 fn inset(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
-    egui::Frame::NONE.inner_margin(egui::Margin::symmetric(16, 0)).show(ui, |ui| ui.horizontal_wrapped(add));
+    egui::Frame::NONE.inner_margin(crate::theme::margin_xy(space::XL, 0.0)).show(ui, |ui| ui.horizontal_wrapped(add));
 }
 
 /// The colour picker's note under the fields for a colour outside sRGB.
 fn gamut_warning(ui: &mut Ui, t: &Tokens) {
     use crate::a11y::Tip;
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::GamutWarning, t.icon_secondary);
         widgets::label(ui, "Outside sRGB", t.text_secondary);
@@ -1278,7 +1278,7 @@ fn pattern_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint:
     let name = app.session.doc().ok().and_then(|d| d.node(NodeId(pt.source)).map(|n| n.name.clone())).unwrap_or_else(|| tr("Missing layer").into());
     let sources = pattern_sources(app, target);
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let resp = widgets::dropdown(ui, &name, 208.0, None);
         crate::a11y::combo(&resp, tr("Pattern source"), &name, crate::a11y::menu_open(&resp));
         crate::right::menu_popup(&resp).show(|ui| {
@@ -1292,7 +1292,7 @@ fn pattern_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint:
         });
     });
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let tiles =
             [(tr("Grid"), PatternTile::Grid), (tr("Horizontal hex"), PatternTile::HorizontalHex), (tr("Vertical hex"), PatternTile::VerticalHex)];
         let label = tiles.iter().find(|t| t.1 == pt.tile).map_or(tr("Grid"), |t| t.0);
@@ -1322,7 +1322,7 @@ fn pattern_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint:
         });
     });
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let field = |ui: &mut Ui, key: &str, lead: Lead, value: f64, suffix: &str| match widgets::number_field(
             ui,
             Id::unique(key),
@@ -1374,10 +1374,10 @@ fn saved_preset_row(ui: &mut Ui, name: &str) -> Option<PresetAction> {
     let del_resp = ui.interact(del, ui.scope_id().with(("cp_preset_del", name)), Sense::click()).tip(tr("Delete preset"));
     let hot = resp.hovered() || del_resp.hovered();
     if hot {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
     }
     let col = if hot { Color32::WHITE } else { t.text };
-    ui.painter().text(pos2(r.min.x + 8.0, r.center().y), Align2::LEFT_CENTER, name, regular(11.5), col);
+    ui.painter().text(pos2(r.min.x + 8.0, r.center().y), Align2::LEFT_CENTER, name, regular(text_size::MEDIUM), col);
     if hot {
         icons::paint(ui.painter(), del.shrink(4.0), Icon::Close, col);
     }
@@ -1407,7 +1407,7 @@ fn image_presets(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &m
     let mut naming: Option<String> = ui.data(|d| d.get_temp(name_id));
     let mut action = None;
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let resp = widgets::dropdown(ui, &current, 152.0, None).on_hover_text(tr("Adjustment presets"));
         crate::right::menu_popup(&resp).show(|ui| {
             for (id, label, _) in built_in {
@@ -1438,8 +1438,8 @@ fn image_presets(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &m
     if let Some(name) = naming.as_mut() {
         let mut save = false;
         ui.horizontal(|ui| {
-            ui.add_space(16.0);
-            let r = ui.add(egui::TextEdit::singleline(name).font(regular(11.0)).desired_width(136.0));
+            ui.add_space(space::XL);
+            let r = ui.add(egui::TextEdit::singleline(name).font(regular(text_size::BODY)).desired_width(136.0));
             crate::widgets::select_all_on_focus(ui, &r, name);
             if !r.has_focus() && !crate::a11y::field_focused(ui.ctx()) {
                 r.request_focus();

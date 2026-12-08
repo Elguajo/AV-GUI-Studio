@@ -7,6 +7,7 @@
 
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
+use crate::theme::{radius, text_size};
 use egui::{Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, Vec2, pos2, vec2};
 
 macro_rules! icons {
@@ -299,7 +300,7 @@ pub fn button(ui: &mut egui::Ui, icon: Icon, size: f32, active: bool, tooltip: &
     } else {
         Color32::TRANSPARENT
     };
-    ui.painter().rect_filled(rect, egui::CornerRadius::same(5), bg);
+    ui.painter().rect_filled(rect, egui::CornerRadius::same(radius::MEDIUM), bg);
     let col = if active { t.accent_text } else { t.icon };
     // The glyph at its native 16 px in the usual buttons, smaller in compact ones.
     let glyph = if size >= 22.0 { 16.0 } else { 12.0 };
@@ -338,7 +339,7 @@ pub fn gallery(ctx: &egui::Context) {
             for (dx, size) in [(0.0, 12.0), (16.0, 16.0), (40.0, 24.0), (72.0, 32.0)] {
                 paint(ui.painter(), Rect::from_min_size(pos2(x + dx, y), Vec2::splat(size)), *icon, t.icon);
             }
-            ui.painter().text(pos2(x, y + 40.0), egui::Align2::LEFT_TOP, format!("{icon:?}"), egui::FontId::proportional(10.0), t.text);
+            ui.painter().text(pos2(x, y + 40.0), egui::Align2::LEFT_TOP, format!("{icon:?}"), egui::FontId::proportional(text_size::SMALL), t.text);
         }
     });
 }

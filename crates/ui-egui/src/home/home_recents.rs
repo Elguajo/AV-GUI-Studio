@@ -20,7 +20,7 @@ use crate::FigApp;
 use crate::a11y;
 use crate::i18n::{tr, tr_noop, trf, trn};
 use crate::icons::{self, Icon};
-use crate::theme::{ACCENT, Tokens, regular, semibold};
+use crate::theme::{ACCENT, Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets;
 
 /// The gap between cards, across and down.
@@ -604,7 +604,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, t: &Tokens, query: &str) -> usize 
     }
     let with_created = files.iter().any(|f| f.stat.is_some_and(|s| s.created.is_some()));
     let mut action = toolbar(ui, t, view, sort, with_created);
-    ui.add_space(16.0);
+    ui.add_space(space::XL);
     let chosen = match view {
         View::Grid => grid(ui, t, state, &files, now, time, reduce_motion),
         View::List => list(ui, t, state, &files, now, sort, with_created),
@@ -637,10 +637,10 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, t: &Tokens, query: &str) -> usize 
 /// "Recent files", and at the right the sort menu and the grid and list buttons.
 fn toolbar(ui: &mut Ui, t: &Tokens, view: View, sort: Sort, with_created: bool) -> Option<Action> {
     let mut action = None;
-    ui.add_space(28.0);
+    ui.add_space(space::XXL);
     let width = ui.available_width();
     let (row, _) = ui.allocate_exact_size(vec2(width, widgets::FIELD_H), Sense::hover());
-    ui.painter().text(pos2(row.min.x, row.center().y), Align2::LEFT_CENTER, tr("Recent files"), semibold(12.0), t.text_secondary);
+    ui.painter().text(pos2(row.min.x, row.center().y), Align2::LEFT_CENTER, tr("Recent files"), semibold(text_size::MEDIUM), t.text_secondary);
     let toggle = Rect::from_min_size(pos2(row.max.x - 56.0, row.min.y), vec2(56.0, widgets::FIELD_H));
     ui.scope_builder(egui::UiBuilder::new().max_rect(toggle), |ui| {
         let active = Some(if view == View::Grid { 0 } else { 1 });
@@ -651,7 +651,7 @@ fn toolbar(ui: &mut Ui, t: &Tokens, view: View, sort: Sort, with_created: bool) 
         }
     });
     let label = tr(sort.key.label());
-    let w = (ui.painter().layout_no_wrap(label.to_string(), regular(11.0), t.text).size().x + 40.0).max(110.0);
+    let w = (ui.painter().layout_no_wrap(label.to_string(), regular(text_size::BODY), t.text).size().x + 40.0).max(110.0);
     let menu = Rect::from_min_size(pos2(toggle.min.x - 8.0 - w, row.min.y), vec2(w, widgets::FIELD_H));
     ui.scope_builder(egui::UiBuilder::new().max_rect(menu), |ui| {
         let resp = widgets::dropdown(ui, label, w, None);
@@ -680,7 +680,7 @@ fn toolbar(ui: &mut Ui, t: &Tokens, view: View, sort: Sort, with_created: bool) 
 /// A group's heading in a menu.
 fn heading(ui: &mut Ui, t: &Tokens, text: &str) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
-    ui.painter().text(pos2(r.min.x + 8.0, r.center().y), Align2::LEFT_CENTER, text, regular(10.5), t.text_secondary);
+    ui.painter().text(pos2(r.min.x + 8.0, r.center().y), Align2::LEFT_CENTER, text, regular(text_size::BODY), t.text_secondary);
 }
 
 /// The id of `path`'s card or row (stable, so the keyboard stays on it as the order changes).
@@ -765,11 +765,11 @@ fn file_icon(ui: &Ui, t: &Tokens, center: egui::Pos2, file: &Shown) {
     let r = Rect::from_center_size(center, vec2(16.0, 16.0));
     match FileKind::of(Path::new(&file.path)) {
         FileKind::FigCraft | FileKind::Fig | FileKind::Sketch => {
-            ui.painter().rect_filled(r, CornerRadius::same(4), t.accent);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.accent);
             icons::paint(ui.painter(), r.shrink(3.0), icons::file_mark(file.kind), t.accent_on);
         }
         kind => {
-            ui.painter().rect_filled(r, CornerRadius::same(4), t.field);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.field);
             let glyph = match kind {
                 FileKind::Svg => Icon::Vector,
                 FileKind::Image => Icon::Image,
@@ -827,14 +827,14 @@ fn grid(ui: &mut Ui, t: &Tokens, recents: &mut Recents, files: &[Shown], now: u6
 /// A card while its file is being looked at: grey blocks where the picture, icon and text go.
 fn skeleton(ui: &Ui, t: &Tokens, rect: Rect, picture_h: f32) {
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(8), t.panel);
+    p.rect_filled(rect, CornerRadius::same(radius::CARD), t.panel);
     let picture = Rect::from_min_size(rect.min, vec2(rect.width(), picture_h)).shrink(1.0);
     p.rect_filled(picture, CornerRadius { nw: 7, ne: 7, sw: 0, se: 0 }, t.field);
     let y = picture.max.y + FOOTER_H / 2.0;
-    p.rect_filled(Rect::from_center_size(pos2(rect.min.x + 24.0, y), vec2(16.0, 16.0)), CornerRadius::same(4), t.field);
-    p.rect_filled(Rect::from_min_size(pos2(rect.min.x + 44.0, y - 11.0), vec2(rect.width() * 0.45, 9.0)), CornerRadius::same(3), t.field);
-    p.rect_filled(Rect::from_min_size(pos2(rect.min.x + 44.0, y + 4.0), vec2(rect.width() * 0.3, 8.0)), CornerRadius::same(3), t.field);
-    p.rect_stroke(rect, CornerRadius::same(8), Stroke::new(1.0, t.border), StrokeKind::Inside);
+    p.rect_filled(Rect::from_center_size(pos2(rect.min.x + 24.0, y), vec2(16.0, 16.0)), CornerRadius::same(radius::MEDIUM), t.field);
+    p.rect_filled(Rect::from_min_size(pos2(rect.min.x + 44.0, y - 11.0), vec2(rect.width() * 0.45, 9.0)), CornerRadius::same(radius::SMALL), t.field);
+    p.rect_filled(Rect::from_min_size(pos2(rect.min.x + 44.0, y + 4.0), vec2(rect.width() * 0.3, 8.0)), CornerRadius::same(radius::SMALL), t.field);
+    p.rect_stroke(rect, CornerRadius::same(radius::CARD), Stroke::new(1.0, t.border), StrokeKind::Inside);
 }
 
 struct CardPaint<'a> {
@@ -854,7 +854,7 @@ struct CardPaint<'a> {
 fn card(paint: CardPaint<'_>) {
     let CardPaint { ui, tokens: t, rect, picture_h, response: resp, selected, file, stat, picture, alpha, now } = paint;
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(8), if resp.hovered() { t.hover } else { t.panel });
+    p.rect_filled(rect, CornerRadius::same(radius::CARD), if resp.hovered() { t.hover } else { t.panel });
     let area = Rect::from_min_size(rect.min, vec2(rect.width(), picture_h)).shrink(1.0);
     let top = CornerRadius { nw: 7, ne: 7, sw: 0, se: 0 };
     p.rect_filled(area, top, t.canvas);
@@ -880,16 +880,21 @@ fn card(paint: CardPaint<'_>) {
     let y = area.max.y + 1.0 + FOOTER_H / 2.0;
     file_icon(ui, t, pos2(rect.min.x + 24.0, y), file);
     let (x, w) = (rect.min.x + 44.0, rect.width() - 56.0);
-    let name = widgets::elide_font(ui, &file.name, w, semibold(12.5));
-    p.text(pos2(x, y - 8.0), Align2::LEFT_CENTER, name, semibold(12.5), t.text);
-    let detail = widgets::elide_font(ui, &file.detail(now), w, regular(11.5));
-    p.text(pos2(x, y + 9.0), Align2::LEFT_CENTER, detail, regular(11.5), t.text_secondary);
+    let name = widgets::elide_font(ui, &file.name, w, semibold(text_size::LARGE));
+    p.text(pos2(x, y - 8.0), Align2::LEFT_CENTER, name, semibold(text_size::LARGE), t.text);
+    let detail = widgets::elide_font(ui, &file.detail(now), w, regular(text_size::MEDIUM));
+    p.text(pos2(x, y + 9.0), Align2::LEFT_CENTER, detail, regular(text_size::MEDIUM), t.text_secondary);
     if selected {
-        p.rect_stroke(rect, CornerRadius::same(8), Stroke::new(2.0, ACCENT), StrokeKind::Inside);
+        p.rect_stroke(rect, CornerRadius::same(radius::CARD), Stroke::new(2.0, ACCENT), StrokeKind::Inside);
     } else {
-        p.rect_stroke(rect, CornerRadius::same(8), Stroke::new(1.0, if resp.hovered() { t.border_strong } else { t.border }), StrokeKind::Inside);
+        p.rect_stroke(
+            rect,
+            CornerRadius::same(radius::CARD),
+            Stroke::new(1.0, if resp.hovered() { t.border_strong } else { t.border }),
+            StrokeKind::Inside,
+        );
         if resp.has_focus() {
-            p.rect_stroke(rect, CornerRadius::same(8), Stroke::new(2.0, t.focus), StrokeKind::Outside);
+            p.rect_stroke(rect, CornerRadius::same(radius::CARD), Stroke::new(2.0, t.focus), StrokeKind::Outside);
         }
     }
 }
@@ -915,9 +920,9 @@ fn list(ui: &mut Ui, t: &Tokens, recents: &mut Recents, files: &[Shown], now: u6
         a11y::button(&resp, &trf("Sort by {column}", &[("column", label)]));
         let on = sort.key == *key;
         if resp.hovered() {
-            ui.painter().rect_filled(cell, CornerRadius::same(4), t.hover);
+            ui.painter().rect_filled(cell, CornerRadius::same(radius::MEDIUM), t.hover);
         }
-        let font = if on { semibold(11.0) } else { regular(11.0) };
+        let font = if on { semibold(text_size::BODY) } else { regular(text_size::BODY) };
         let end = ui
             .painter()
             .text(pos2(cell.min.x + 12.0, cell.center().y), Align2::LEFT_CENTER, *label, font, if on { t.text } else { t.text_secondary })
@@ -928,7 +933,7 @@ fn list(ui: &mut Ui, t: &Tokens, recents: &mut Recents, files: &[Shown], now: u6
             icons::paint(ui.painter(), Rect::from_center_size(pos2(end + 10.0, cell.center().y), vec2(10.0, 10.0)), icon, t.icon_secondary);
         }
         if resp.has_focus() {
-            ui.painter().rect_stroke(cell, CornerRadius::same(4), Stroke::new(2.0, t.focus), StrokeKind::Outside);
+            ui.painter().rect_stroke(cell, CornerRadius::same(radius::MEDIUM), Stroke::new(2.0, t.focus), StrokeKind::Outside);
         }
         if resp.clicked() {
             action = Some(Action::Sort(sort.clicked(*key)));
@@ -951,20 +956,20 @@ fn list(ui: &mut Ui, t: &Tokens, recents: &mut Recents, files: &[Shown], now: u6
         let selected = recents.selected.as_deref() == Some(file.path.as_str());
         let p = ui.painter();
         if selected {
-            p.rect_filled(r, CornerRadius::same(5), t.selected_row);
+            p.rect_filled(r, CornerRadius::same(radius::MEDIUM), t.selected_row);
         } else if resp.hovered() {
-            p.rect_filled(r, CornerRadius::same(5), t.hover);
+            p.rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         if resp.has_focus() && !selected {
-            p.rect_stroke(r, CornerRadius::same(5), Stroke::new(2.0, t.focus), StrokeKind::Inside);
+            p.rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(2.0, t.focus), StrokeKind::Inside);
         }
         file_icon(ui, t, pos2(r.min.x + 20.0, r.center().y), file);
         let name_w = date_x(1) - 52.0;
         p.text(
             pos2(r.min.x + 40.0, r.center().y),
             Align2::LEFT_CENTER,
-            widgets::elide_font(ui, &file.name, name_w, regular(12.0)),
-            regular(12.0),
+            widgets::elide_font(ui, &file.name, name_w, regular(text_size::MEDIUM)),
+            regular(text_size::MEDIUM),
             t.text,
         );
         let cells: Vec<String> = columns
@@ -986,8 +991,8 @@ fn list(ui: &mut Ui, t: &Tokens, recents: &mut Recents, files: &[Shown], now: u6
             p.text(
                 pos2(x, r.center().y),
                 Align2::LEFT_CENTER,
-                widgets::elide_font(ui, text, date_w - 16.0, regular(11.5)),
-                regular(11.5),
+                widgets::elide_font(ui, text, date_w - 16.0, regular(text_size::MEDIUM)),
+                regular(text_size::MEDIUM),
                 t.text_secondary,
             );
         }

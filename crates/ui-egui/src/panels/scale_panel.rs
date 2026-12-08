@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::FigApp;
 use crate::i18n::tr;
 use crate::right::row;
-use crate::theme::Tokens;
+use crate::theme::{Tokens, radius, space};
 use crate::widgets::{self, FieldEdit, Lead};
 
 /// The Scale section, shown in place of Position while the Scale tool is active.
@@ -72,7 +72,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
         if let Some(FieldEdit::Set(k) | FieldEdit::Scrub(k, true)) = widgets::number_field(ui, k_id, Lead::None, Some(1.0), "x", col, 0.1) {
             factor = Some(k);
         }
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         if let Some(a) = anchor_picker(ui, anchor) {
             app.run("tool.scaleAnchor", json!({"anchor": figcraft_engine::tools::anchor_name(a)}));
         }
@@ -126,7 +126,7 @@ fn scale_about(b: figcraft_geom::Rect, anchor: (u8, u8), k: f64) -> Option<(f64,
 fn anchor_picker(ui: &mut Ui, cur: (u8, u8)) -> Option<(u8, u8)> {
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(5), t.field);
+    ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.field);
     let mut out = None;
     for row in 0..3u8 {
         for col in 0..3u8 {
@@ -135,17 +135,17 @@ fn anchor_picker(ui: &mut Ui, cur: (u8, u8)) -> Option<(u8, u8)> {
             let resp = ui.interact(hit, Id::unique(("scale_anchor_dot", col, row)), Sense::click());
             let on = (col, row) == cur;
             if on {
-                ui.painter().rect_filled(Rect::from_center_size(c, vec2(7.0, 7.0)), CornerRadius::same(2), t.accent);
+                ui.painter().rect_filled(Rect::from_center_size(c, vec2(7.0, 7.0)), CornerRadius::same(radius::SMALL), t.accent);
             } else {
                 let dot = Rect::from_center_size(c, vec2(if resp.hovered() { 6.0 } else { 4.0 }, if resp.hovered() { 6.0 } else { 4.0 }));
-                ui.painter().rect_filled(dot, CornerRadius::same(1), if resp.hovered() { t.icon } else { t.icon_secondary });
+                ui.painter().rect_filled(dot, CornerRadius::same(radius::SMALL), if resp.hovered() { t.icon } else { t.icon_secondary });
             }
             if resp.clicked() {
                 out = Some((col, row));
             }
         }
     }
-    ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, t.border), StrokeKind::Inside);
+    ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), StrokeKind::Inside);
     out
 }
 

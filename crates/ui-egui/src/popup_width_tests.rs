@@ -5,7 +5,7 @@ use egui::{Color32, Event, Order, PointerButton, Pos2, RawInput, Rect, pos2, vec
 use figcraft_engine::Session;
 
 use crate::right::{menu_item, menu_popup, menu_row_width};
-use crate::theme::regular;
+use crate::theme::{regular, text_size};
 use crate::{FigApp, NoServices, RightTab};
 
 const SCREEN: egui::Vec2 = vec2(1440.0, 900.0);
@@ -56,8 +56,10 @@ fn a_menu_is_as_wide_as_its_widest_row_and_does_not_wrap() {
     let shown = menus(&ctx);
     let [menu] = shown.as_slice() else { panic!("one menu open: {shown:?}") };
     let width = |s: &str, size: f32| ctx.fonts_mut(|f| f.layout_no_wrap(crate::toolbar::pretty_shortcut(s), regular(size), Color32::WHITE).size().x);
-    let content =
-        items.iter().map(|(l, k)| menu_row_width(width(l, 11.5), if k.is_empty() { 0.0 } else { width(k, 11.0) + 8.0 }).ceil()).fold(0.0, f32::max);
+    let content = items
+        .iter()
+        .map(|(l, k)| menu_row_width(width(l, text_size::MEDIUM), if k.is_empty() { 0.0 } else { width(k, text_size::BODY) + 8.0 }).ceil())
+        .fold(0.0, f32::max);
     let expected = content + frame_margins(&ctx);
     assert!((menu.width() - expected).abs() <= 2.0, "menu {} wide, content needs {expected}", menu.width());
     // One line per row.

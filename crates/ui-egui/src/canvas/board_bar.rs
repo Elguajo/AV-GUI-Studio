@@ -12,7 +12,7 @@ use crate::FigApp;
 use crate::a11y;
 use crate::i18n::{tr, tr_noop};
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, semibold};
+use crate::theme::{Tokens, radius, semibold, text_size};
 use crate::toolbar::Options;
 
 /// What a swatch shows.
@@ -67,8 +67,8 @@ fn color_label(name: &str) -> &'static str {
 pub(crate) fn paint_choice(p: &egui::Painter, r: Rect, mark: &Mark, ink: Color32) {
     match mark {
         Mark::Color(c) => {
-            p.rect_filled(r, CornerRadius::same(4), c32(*c));
-            p.rect_stroke(r, CornerRadius::same(4), Stroke::new(1.0, Color32::from_black_alpha(40)), StrokeKind::Inside);
+            p.rect_filled(r, CornerRadius::same(radius::MEDIUM), c32(*c));
+            p.rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, Color32::from_black_alpha(40)), StrokeKind::Inside);
         }
         Mark::Shape(s) => {
             let path = s.path(14.0, 14.0);
@@ -228,9 +228,9 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
         let (rect, _) = ui.allocate_exact_size(size, Sense::click());
         a11y::container_bounds(ui, rect);
         let p = ui.painter();
-        p.rect_filled(rect.expand(2.0).translate(vec2(0.0, 1.0)), CornerRadius::same(12), Color32::from_black_alpha(18));
-        p.rect_filled(rect, CornerRadius::same(10), t.panel);
-        p.rect_stroke(rect, CornerRadius::same(10), Stroke::new(1.0, t.border), StrokeKind::Inside);
+        p.rect_filled(rect.expand(2.0).translate(vec2(0.0, 1.0)), CornerRadius::same(radius::LARGE + 2), Color32::from_black_alpha(18));
+        p.rect_filled(rect, CornerRadius::same(radius::LARGE), t.panel);
+        p.rect_stroke(rect, CornerRadius::same(radius::LARGE), Stroke::new(1.0, t.border), StrokeKind::Inside);
         let cy = rect.center().y;
         let mut x = rect.min.x + 8.0;
         if h.color {
@@ -262,7 +262,7 @@ fn color_part(app: &mut FigApp, ui: &mut Ui, mut x: f32, cy: f32, t: &Tokens, li
         let resp = ui.interact(r, ui.scope_id().with(("bb_color", i)), Sense::click()).on_hover_text(tr(color_label(name)));
         a11y::button(&resp, tr(color_label(name)));
         if resp.hovered() {
-            ui.painter().rect_filled(r.expand(2.0), CornerRadius::same(6), t.hover);
+            ui.painter().rect_filled(r.expand(2.0), CornerRadius::same(radius::MEDIUM), t.hover);
         }
         paint_choice(ui.painter(), r, &Mark::Color(*c), t.icon);
         if resp.clicked() {
@@ -275,7 +275,7 @@ fn color_part(app: &mut FigApp, ui: &mut Ui, mut x: f32, cy: f32, t: &Tokens, li
         let resp = ui.interact(r, ui.scope_id().with("bb_color_any"), Sense::click()).on_hover_text(tr("Edit colour"));
         a11y::button(&resp, tr("Edit colour"));
         if resp.hovered() {
-            ui.painter().rect_filled(r.expand(2.0), CornerRadius::same(6), t.hover);
+            ui.painter().rect_filled(r.expand(2.0), CornerRadius::same(radius::MEDIUM), t.hover);
         }
         paint_wheel(ui.painter(), r.center(), SWATCH / 2.0 - 1.0);
         app.picker_control(crate::colorpicker::PickerTarget::Paint { fills: false, index: 0, ids: ids.to_vec() }, &resp);
@@ -307,7 +307,7 @@ fn shape_part(app: &mut FigApp, ui: &mut Ui, shape: BoardShape, at: Pos2, t: &To
     let resp = ui.interact(r, ui.scope_id().with("bb_shape"), Sense::click()).on_hover_text(tr("Shape"));
     a11y::menu_button(&resp, tr("Shape"), a11y::menu_open(&resp));
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     paint_choice(ui.painter(), Rect::from_center_size(pos2(r.min.x + CELL / 2.0, at.y), vec2(18.0, 18.0)), &Mark::Shape(shape), t.icon);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(r.max.x - 7.0, at.y), vec2(12.0, 12.0)), Icon::Chevron, t.icon_secondary);
@@ -320,7 +320,7 @@ fn shape_part(app: &mut FigApp, ui: &mut Ui, shape: BoardShape, at: Pos2, t: &To
                 a11y::menu_item(&cell, tr(b.label()), "", Some(b == shape));
                 let lit = b == shape || cell.hovered();
                 if lit {
-                    ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+                    ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
                 }
                 // The menu is the theme's popup (white in the light theme): the theme's icon
                 // colour, white only on the green highlight.
@@ -345,9 +345,9 @@ fn size_part(app: &mut FigApp, ui: &mut Ui, mut x: f32, cy: f32, t: &Tokens) -> 
         let resp = ui.interact(r, ui.scope_id().with(("bb_size", label)), Sense::click()).on_hover_text(tr("Text size"));
         a11y::button(&resp, &format!("{} {label}", tr("Text size")));
         if resp.hovered() {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
         }
-        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, label, semibold(11.0), t.text);
+        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, label, semibold(text_size::BODY), t.text);
         if resp.clicked() {
             app.run("board.setStyle", json!({"fontSize": size}));
         }
@@ -375,10 +375,10 @@ fn sticky_size_part(app: &mut FigApp, ui: &mut Ui, size: f64, at: Pos2, t: &Toke
     let resp = ui.interact(r, ui.scope_id().with("bb_sticky_size"), Sense::click()).on_hover_text(tip);
     a11y::menu_button(&resp, tip, a11y::menu_open(&resp));
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let name = sticky_size_label(size).map_or_else(|| format!("{}", (size * 100.0).round() / 100.0), |l| tr(l).to_string());
-    ui.painter().text(pos2(r.min.x + 8.0, at.y), egui::Align2::LEFT_CENTER, name, semibold(11.0), t.text);
+    ui.painter().text(pos2(r.min.x + 8.0, at.y), egui::Align2::LEFT_CENTER, name, semibold(text_size::BODY), t.text);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(r.max.x - 9.0, at.y), vec2(12.0, 12.0)), Icon::Chevron, t.icon_secondary);
     crate::right::menu_popup(&resp).show(|ui| {
         for (name, value) in STICKY_SIZES {
@@ -436,7 +436,7 @@ fn cap_menu(app: &mut FigApp, ui: &mut Ui, t: &Tokens, at: Pos2, start: bool, ca
     let resp = ui.interact(r, ui.scope_id().with(("bb_cap", start)), Sense::click()).on_hover_text(label);
     a11y::menu_button(&resp, label, a11y::menu_open(&resp));
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     // The picture ends 14 before the rectangle it is given: 4 in from this cell's left edge.
     let art = Rect::from_min_max(pos2(r.min.x, r.min.y), pos2(r.min.x + 62.0, r.max.y));
@@ -472,7 +472,7 @@ fn style_menu(app: &mut FigApp, ui: &mut Ui, t: &Tokens, at: Pos2, line: &Line) 
     let resp = ui.interact(r, ui.scope_id().with("bb_line_style"), Sense::click()).on_hover_text(label);
     a11y::menu_button(&resp, label, a11y::menu_open(&resp));
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let sample = Rect::from_min_max(pos2(r.min.x + 5.0, at.y), pos2(r.max.x - 15.0, at.y));
     paint_line(ui.painter(), sample, t.icon, line.weight, line.dashed);
@@ -636,8 +636,8 @@ pub fn stamp_author(app: &FigApp, painter: &egui::Painter, pointer: Option<Pos2>
         return;
     }
     let t = Tokens::get(painter.ctx());
-    let galley = painter.layout_no_wrap(author.clone(), semibold(11.0), t.text);
+    let galley = painter.layout_no_wrap(author.clone(), semibold(text_size::BODY), t.text);
     let r = Rect::from_min_size(at + vec2(14.0, 14.0), galley.size() + vec2(12.0, 6.0));
-    painter.rect_filled(r, CornerRadius::same(4), t.menu);
+    painter.rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu);
     painter.galley(r.min + vec2(6.0, 3.0), galley, t.menu_text);
 }

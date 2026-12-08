@@ -6,6 +6,7 @@ use super::{
     removed_index, style_picker, tr, trf, vec2, widgets,
 };
 use crate::property_rows::PropertyKind;
+use crate::theme::{radius, space, text_size};
 
 /// Draw visibility/blend/mask, opacity, uniform or per-corner radius, corner smoothing and
 /// the blend-mode row.
@@ -147,7 +148,7 @@ pub(super) fn appearance(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[N
             });
         });
     }
-    ui.add_space(8.0);
+    ui.add_space(space::M);
 }
 
 /// The variable modes of the selected frames (sections, components, instances): a row per
@@ -211,7 +212,7 @@ fn mode_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId], o
         row(ui, 32.0, |ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(name_w, FIELD_H), Sense::hover());
             let name = widgets::elide(ui, &c.name, name_w);
-            ui.painter().text(pos2(rect.min.x, rect.center().y), Align2::LEFT_CENTER, &name, regular(11.0), t.text);
+            ui.painter().text(pos2(rect.min.x, rect.center().y), Align2::LEFT_CENTER, &name, regular(text_size::BODY), t.text);
             if name != c.name || r.library.is_some() {
                 ui.interact(rect, Id::unique(("var_mode_name", &c.id)), Sense::hover()).on_hover_text(&hover);
             }
@@ -234,7 +235,7 @@ fn mode_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId], o
             });
         });
     }
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     true
 }
 
@@ -274,7 +275,7 @@ fn range_fill(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId, start: 
     row(ui, 32.0, |ui| {
         let w = ui.available_width() - 28.0;
         let (r, _) = ui.allocate_exact_size(vec2(w, FIELD_H), Sense::hover());
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.field);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.field);
         let sw = Rect::from_min_size(pos2(r.min.x + 4.0, r.center().y - 8.0), vec2(16.0, 16.0));
         let text_r = Rect::from_min_max(pos2(sw.max.x + 8.0, r.min.y), pos2(r.max.x - 4.0, r.max.y));
         match fills.as_ref().and_then(|f| f.first()) {
@@ -284,18 +285,22 @@ fn range_fill(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId, start: 
                 app.picker_control(crate::colorpicker::PickerTarget::TextRange { id, start, end }, &range_swatch);
                 if let Some(c) = p.solid_color() {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(text_r));
-                    if let Some(h) =
-                        widgets::text_field_inline(&mut child, Id::unique("range_hex"), &c.to_hex(), text_r.shrink2(vec2(0.0, 4.0)), regular(11.0))
-                        && let Some(nc) = figcraft_color::Color::from_hex_or_name(&h)
+                    if let Some(h) = widgets::text_field_inline(
+                        &mut child,
+                        Id::unique("range_hex"),
+                        &c.to_hex(),
+                        text_r.shrink2(vec2(0.0, 4.0)),
+                        regular(text_size::BODY),
+                    ) && let Some(nc) = figcraft_color::Color::from_hex_or_name(&h)
                     {
                         app.run("text.style", json!({"id": id, "start": start, "end": end, "textFills": [nc.to_css_hex()]}));
                     }
                 } else {
-                    ui.painter().text(pos2(text_r.min.x, r.center().y), Align2::LEFT_CENTER, tr("Gradient"), regular(11.0), t.text);
+                    ui.painter().text(pos2(text_r.min.x, r.center().y), Align2::LEFT_CENTER, tr("Gradient"), regular(text_size::BODY), t.text);
                 }
             }
             None => {
-                ui.painter().text(pos2(text_r.min.x, r.center().y), Align2::LEFT_CENTER, tr("Mixed"), regular(11.0), t.text_secondary);
+                ui.painter().text(pos2(text_r.min.x, r.center().y), Align2::LEFT_CENTER, tr("Mixed"), regular(text_size::BODY), t.text_secondary);
                 let response = ui.interact(r, Id::unique("range_mixed"), Sense::click());
                 app.picker_control(crate::colorpicker::PickerTarget::TextRange { id, start, end }, &response);
             }
@@ -502,14 +507,14 @@ fn paint_row(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], i: usize, p: &Paint,
                 PaintKind::Solid { .. } if bound.is_some() => {
                     let (key, name) = bound.clone().unwrap_or_default();
                     let chip = Rect::from_min_max(pos2(text_r.min.x - 2.0, r.min.y + 3.0), pos2(text_r.max.x - 20.0, r.max.y - 3.0));
-                    child.painter().rect_filled(chip, CornerRadius::same(4), t.hover);
-                    child.painter().rect_stroke(chip, CornerRadius::same(4), Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+                    child.painter().rect_filled(chip, CornerRadius::same(radius::MEDIUM), t.hover);
+                    child.painter().rect_stroke(chip, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
                     let short = name.rsplit('/').next().unwrap_or(&name).to_string();
                     child.painter().with_clip_rect(chip.shrink2(vec2(5.0, 0.0))).text(
                         pos2(chip.min.x + 5.0, r.center().y),
                         Align2::LEFT_CENTER,
                         short,
-                        regular(11.0),
+                        regular(text_size::BODY),
                         t.text,
                     );
                     let _ = child.interact(chip, Id::unique(("bound_paint", fills, i)), Sense::hover()).on_hover_text(&name);
@@ -526,14 +531,14 @@ fn paint_row(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], i: usize, p: &Paint,
                         Id::unique(("hex", fills, i)),
                         &color.to_hex(),
                         text_r.shrink2(vec2(0.0, 4.0)),
-                        regular(11.0),
+                        regular(text_size::BODY),
                     ) && let Some(c) = figcraft_color::Color::from_hex_or_name(&h)
                     {
                         app.run(cmd, json!({"ids": ids, "index": i, "color": c.to_css_hex()}));
                     }
                 }
                 _ => {
-                    child.painter().text(pos2(text_r.min.x, r.center().y), Align2::LEFT_CENTER, paint_label(p), regular(11.0), t.text);
+                    child.painter().text(pos2(text_r.min.x, r.center().y), Align2::LEFT_CENTER, paint_label(p), regular(text_size::BODY), t.text);
                     // One layer's image fill: crop it on the canvas.
                     if fills && ids.len() == 1 && !region && matches!(p.kind, PaintKind::Image(_)) {
                         let cr = Rect::from_center_size(pos2(text_r.max.x - 9.0, r.center().y), vec2(18.0, 18.0));

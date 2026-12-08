@@ -14,7 +14,7 @@ use figcraft_engine::gui_studio_extron::{DEFAULT_KIT, Kit, PROFILES, Profile};
 use crate::FigApp;
 use crate::a11y;
 use crate::i18n::{tr, trf, trn};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, radius, regular, semibold, space, text_size};
 
 const HEADER: f32 = 40.0;
 
@@ -153,9 +153,9 @@ pub(crate) fn section(app: &mut FigApp, ui: &mut Ui) {
     let rows: Vec<(Arc<Galley>, Arc<Galley>)> = if open {
         let painter = ui.painter();
         let galleys = |p: &Problem| {
-            let mut name = LayoutJob::simple_singleline(p.layer.clone(), semibold(11.0), t.text);
+            let mut name = LayoutJob::simple_singleline(p.layer.clone(), semibold(text_size::BODY), t.text);
             name.wrap = TextWrapping::truncate_at_width(text_w);
-            (painter.layout_job(name), painter.layout(p.message.clone(), regular(11.0), t.text_secondary, text_w))
+            (painter.layout_job(name), painter.layout(p.message.clone(), regular(text_size::BODY), t.text_secondary, text_w))
         };
         app.ui.problems.items.iter().map(galleys).collect()
     } else {
@@ -181,9 +181,9 @@ pub(crate) fn section(app: &mut FigApp, ui: &mut Ui) {
             if rtl { (egui::Align2::RIGHT_CENTER, egui::Align2::LEFT_CENTER) } else { (egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER) };
         ui.painter().line_segment([head.left_top(), head.right_top()], Stroke::new(1.0, t.border));
         let n = app.ui.problems.items.len();
-        ui.painter().text(pos2(fx(head.min.x + 16.0), head.center().y), start, tr("Problems"), semibold(11.0), t.text);
+        ui.painter().text(pos2(fx(head.min.x + 16.0), head.center().y), start, tr("Problems"), semibold(text_size::BODY), t.text);
         let count = if n == 0 { t.text_secondary } else { t.danger };
-        ui.painter().text(pos2(fx(head.max.x - 16.0), head.center().y), end, n.to_string(), semibold(11.0), count);
+        ui.painter().text(pos2(fx(head.max.x - 16.0), head.center().y), end, n.to_string(), semibold(text_size::BODY), count);
         a11y::disclosure(&resp, &trf("Problems: {n}", &[("n", &n)]), open);
         if resp.clicked() {
             app.ui.problems.collapsed = open;
@@ -197,7 +197,7 @@ pub(crate) fn section(app: &mut FigApp, ui: &mut Ui) {
                 if rows.is_empty() {
                     let (r, _) = ui.allocate_exact_size(vec2(w, 32.0), Sense::hover());
                     let none = tr("No problems. The screen is ready for Extron export.");
-                    ui.painter().text(pos2(fx(r.min.x + 16.0), r.center().y), start, none, regular(11.0), t.text_secondary);
+                    ui.painter().text(pos2(fx(r.min.x + 16.0), r.center().y), start, none, regular(text_size::BODY), t.text_secondary);
                     return;
                 }
                 for (p, galleys) in app.ui.problems.items.iter().zip(&rows) {
@@ -339,7 +339,7 @@ pub(crate) fn build_banner(app: &FigApp, ctx: &Context, canvas: Rect) {
     let text = trf("Building {name}…", &[("name", &build.name)]);
     widgets_banner(ctx, canvas, |ui| {
         ui.add(egui::Spinner::new().size(14.0));
-        ui.label(RichText::new(text).font(regular(11.0)).color(t.text));
+        ui.label(RichText::new(text).font(regular(text_size::BODY)).color(t.text));
     });
 }
 
@@ -409,7 +409,7 @@ fn panel_card(ui: &mut Ui, t: &Tokens, panel: &Profile, chosen: bool) -> bool {
     };
     painter.rect(
         r,
-        CornerRadius::same(8),
+        CornerRadius::same(radius::CARD),
         fill,
         Stroke::new(if chosen { 2.0 } else { 1.0 }, if chosen { t.accent } else { t.border }),
         StrokeKind::Inside,
@@ -418,12 +418,12 @@ fn panel_card(ui: &mut Ui, t: &Tokens, panel: &Profile, chosen: bool) -> bool {
     let (w, h) = (panel.width as f32, panel.height as f32);
     let scale = (160.0 / w).min(84.0 / h);
     let screen = Rect::from_center_size(pos2(r.center().x, r.min.y + 16.0 + 42.0), vec2(w * scale, h * scale));
-    painter.rect(screen, CornerRadius::same(3), t.text, Stroke::NONE, StrokeKind::Inside);
-    painter.rect(screen.shrink(3.0), CornerRadius::same(2), t.accent, Stroke::NONE, StrokeKind::Inside);
-    painter.text(pos2(r.center().x, r.min.y + 124.0), Align2::CENTER_CENTER, panel.name, semibold(12.0), t.text);
+    painter.rect(screen, CornerRadius::same(radius::SMALL), t.text, Stroke::NONE, StrokeKind::Inside);
+    painter.rect(screen.shrink(3.0), CornerRadius::same(radius::SMALL), t.accent, Stroke::NONE, StrokeKind::Inside);
+    painter.text(pos2(r.center().x, r.min.y + 124.0), Align2::CENTER_CENTER, panel.name, semibold(text_size::MEDIUM), t.text);
     let size = format!("{} × {}", panel.width, panel.height);
-    painter.text(pos2(r.center().x, r.min.y + 142.0), Align2::CENTER_CENTER, size, regular(11.0), t.text_secondary);
-    painter.text(pos2(r.center().x, r.min.y + 158.0), Align2::CENTER_CENTER, panel.part_number, regular(11.0), t.text_secondary);
+    painter.text(pos2(r.center().x, r.min.y + 142.0), Align2::CENTER_CENTER, size, regular(text_size::BODY), t.text_secondary);
+    painter.text(pos2(r.center().x, r.min.y + 158.0), Align2::CENTER_CENTER, panel.part_number, regular(text_size::BODY), t.text_secondary);
     resp.clicked()
 }
 
@@ -441,33 +441,33 @@ pub(crate) fn new_project_dialog(app: &mut FigApp, ctx: &Context) {
     crate::dialogs::window(tr("New touch panel project"), ctx).id(egui::Id::unique("extron_new_project")).open(&mut open).show(ctx, |ui| {
         ui.set_width(416.0);
         ui.label(RichText::new(tr("Choose the touch panel. Every page of the project has its resolution.")).color(t.text_secondary));
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(16.0, 16.0);
+            ui.spacing_mut().item_spacing = vec2(space::XL, space::XL);
             for (index, panel) in PROFILES.iter().enumerate() {
                 if panel_card(ui, &t, panel, index == d.panel) {
                     d.panel = index;
                 }
             }
         });
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.label(tr("UI kit"));
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+            ui.spacing_mut().item_spacing = vec2(space::M, space::M);
             for (kit, _) in &kits {
                 if kit_chip(ui, &t, kit, kit.id == d.kit) {
                     d.kit = kit.id.clone();
                 }
             }
         });
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.label(tr("Project name"));
         let name = ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(400.0));
         crate::widgets::select_all_on_focus(ui, &name, &d.name);
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         ui.label(RichText::new(tr("Add more pages with the Artboard tool (Shift+O).")).color(t.text_secondary));
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.horizontal(|ui| {
             cancel = crate::widgets::button(ui, tr("Cancel"), false, true).clicked();
             let enter = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -495,7 +495,7 @@ fn paint_swatches(ui: &Ui, t: &Tokens, kit: &Kit, r: Rect) {
         let cell = Rect::from_min_size(pos2(r.min.x + w * i as f32, r.min.y), vec2(w, r.height()));
         ui.painter().rect_filled(cell, CornerRadius::ZERO, swatch(hex));
     }
-    ui.painter().rect_stroke(r, CornerRadius::same(3), Stroke::new(1.0, t.border), StrokeKind::Inside);
+    ui.painter().rect_stroke(r, CornerRadius::same(radius::SMALL), Stroke::new(1.0, t.border), StrokeKind::Inside);
 }
 
 /// A kit's name over its colours; true when clicked.
@@ -510,9 +510,9 @@ fn kit_chip(ui: &mut Ui, t: &Tokens, kit: &Kit, chosen: bool) -> bool {
         t.panel
     };
     let stroke = Stroke::new(if chosen { 2.0 } else { 1.0 }, if chosen { t.accent } else { t.border });
-    ui.painter().rect(r, CornerRadius::same(6), fill, stroke, StrokeKind::Inside);
+    ui.painter().rect(r, CornerRadius::same(radius::MEDIUM), fill, stroke, StrokeKind::Inside);
     paint_swatches(ui, t, kit, Rect::from_min_size(r.min + vec2(10.0, 10.0), vec2(r.width() - 20.0, 16.0)));
-    let mut name = LayoutJob::simple_singleline(kit.name.clone(), semibold(11.0), t.text);
+    let mut name = LayoutJob::simple_singleline(kit.name.clone(), semibold(text_size::BODY), t.text);
     name.wrap = TextWrapping::truncate_at_width(r.width() - 20.0);
     let galley = ui.painter().layout_job(name);
     ui.painter().galley(pos2(r.min.x + 10.0, r.min.y + 32.0), galley, t.text);
@@ -565,14 +565,14 @@ pub(crate) fn kits_dialog(app: &mut FigApp, ctx: &Context) {
     crate::dialogs::floating(tr("UI kits"), ctx).id(egui::Id::unique("extron_kits")).open(&mut open).show(ctx, |ui| {
         ui.set_width(560.0);
         ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+            ui.spacing_mut().item_spacing = vec2(space::M, space::M);
             for (each, _) in &kits {
                 if kit_chip(ui, &t, each, each.id == w.kit) {
                     w.kit = each.id.clone();
                 }
             }
         });
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.horizontal(|ui| {
             ui.label(RichText::new(&kit.name).strong());
             let tag = if built_in { tr("Built-in") } else { tr("Installed") };
@@ -587,7 +587,7 @@ pub(crate) fn kits_dialog(app: &mut FigApp, ctx: &Context) {
         if !in_project {
             ui.label(RichText::new(tr("Open a touch panel project to insert from a kit.")).color(t.text_secondary));
         }
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         ui.label(tr("Controls"));
         ui.horizontal(|ui| {
             for (kind, label) in [("button", tr("Button")), ("slider", tr("Slider")), ("label", tr("Label")), ("shape", tr("Shape"))] {
@@ -596,7 +596,7 @@ pub(crate) fn kits_dialog(app: &mut FigApp, ctx: &Context) {
                 }
             }
         });
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         ui.label(tr("Blocks"));
         egui::ScrollArea::vertical().id_salt("extron_kit_blocks").max_height(260.0).show(ui, |ui| {
             for block in &kit.blocks {
@@ -611,10 +611,10 @@ pub(crate) fn kits_dialog(app: &mut FigApp, ctx: &Context) {
                         }
                     });
                 });
-                ui.add_space(4.0);
+                ui.add_space(space::XS);
             }
         });
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.horizontal(|ui| {
             install = crate::widgets::button(ui, tr("Install kit…"), false, true).clicked();
             remove = crate::widgets::button(ui, tr("Remove kit"), false, !built_in).clicked();

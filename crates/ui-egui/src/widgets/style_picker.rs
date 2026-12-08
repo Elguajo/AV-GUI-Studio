@@ -22,7 +22,7 @@ use crate::colorpicker::PickerTarget;
 use crate::i18n::{tr, trf};
 use crate::icons::{self, Icon};
 use crate::popover::{Hold, Open, Popover, Surface};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets;
 
 /// The slot's margin inside the shared popover, and the content width left of it.
@@ -222,12 +222,12 @@ pub fn chip(app: &mut FigApp, ui: &mut Ui, doc: &Document, ids: &[NodeId], slot:
         let w = (ui.available_width() - 32.0).max(40.0);
         let (r, resp) = ui.allocate_exact_size(vec2(w, widgets::FIELD_H), Sense::click());
         if resp.hovered() {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         let icon = if slot == StyleSlot::Text { Icon::Text } else { Icon::Styles };
         icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(14.0, 14.0)), icon, t.icon_secondary);
         let col = if mixed { t.text_secondary } else { t.text };
-        crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 26.0, r.center().y), &name, regular(11.0), col, r.width() - 32.0);
+        crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 26.0, r.center().y), &name, regular(text_size::BODY), col, r.width() - 32.0);
         let tip = if mixed { tr("The selection uses several text styles: click to apply one") } else { tr("Change style") };
         open_it = resp.on_hover_text(tip).clicked();
         let detach = if mixed { tr("Detach styles") } else { tr("Detach style") };
@@ -301,7 +301,7 @@ fn menu_icon(ui: &mut Ui, rect: Rect, icon: Icon, tip: &str, on: bool) -> Respon
     let t = Tokens::get(ui.ctx());
     let resp = ui.interact(rect, ui.scope_id().with(("style_picker_btn", tip)), Sense::click()).tip(tip);
     if on || resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::same(5), t.menu_hover);
+        ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), t.menu_hover);
     }
     let glyph = if (rect.width() - 24.0).abs() < 0.5 && (rect.height() - 24.0).abs() < 0.5 {
         crate::widgets::icon_glyph_rect(rect)
@@ -315,18 +315,18 @@ fn menu_icon(ui: &mut Ui, rect: Rect, icon: Icon, tip: &str, on: bool) -> Respon
 /// A text button on the dark popover.
 fn menu_button(ui: &mut Ui, label: &str) -> Response {
     let t = Tokens::get(ui.ctx());
-    let galley = ui.painter().layout_no_wrap(label.to_string(), regular(11.0), t.menu_text);
+    let galley = ui.painter().layout_no_wrap(label.to_string(), regular(text_size::BODY), t.menu_text);
     let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 20.0, widgets::FIELD_H), Sense::click());
-    ui.painter().rect_filled(rect, CornerRadius::same(5), if resp.hovered() { t.menu_hover } else { Color32::TRANSPARENT });
-    ui.painter().rect_stroke(rect, CornerRadius::same(5), Stroke::new(1.0, t.menu_dim), egui::StrokeKind::Inside);
-    ui.painter().text(rect.center(), Align2::CENTER_CENTER, label, regular(11.0), t.menu_text);
+    ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), if resp.hovered() { t.menu_hover } else { Color32::TRANSPARENT });
+    ui.painter().rect_stroke(rect, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.menu_dim), egui::StrokeKind::Inside);
+    ui.painter().text(rect.center(), Align2::CENTER_CENTER, label, regular(text_size::BODY), t.menu_text);
     resp
 }
 
 /// A dim caption on the popover.
 fn caption(ui: &mut Ui, text: &str) {
     let t = Tokens::get(ui.ctx());
-    ui.label(egui::RichText::new(text).font(regular(10.0)).color(t.menu_dim));
+    ui.label(egui::RichText::new(text).font(regular(text_size::SMALL)).color(t.menu_dim));
 }
 
 /// The folder part of a style name ("Brand/Blue/500" → "Brand/Blue"), empty at the top level.
@@ -381,7 +381,7 @@ fn text_sample(ui: &Ui, def: &TextStyle, text: &str, max: f64, left_center: egui
             crate::font_preview::paint(ui.painter(), &tex, left_center, max_w, max_h, t.menu_text);
         }
         None => {
-            crate::bidi::paint_name(ui.painter(), left_center, text, regular(11.0), t.menu_text, max_w);
+            crate::bidi::paint_name(ui.painter(), left_center, text, regular(text_size::BODY), t.menu_text, max_w);
         }
     }
 }
@@ -419,17 +419,17 @@ fn style_row(ui: &mut Ui, s: &Style, key: Key, slot: StyleSlot, applied: bool, e
     let edit_r = Rect::from_center_size(pos2(r.max.x - 14.0, r.center().y), vec2(22.0, 22.0));
     let hovered = resp.hovered() || ui.rect_contains_pointer(edit_r);
     if hovered {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
     }
     match text_def(s) {
         Some(def) => {
             let meta = text_meta(def);
-            let meta_w = ui.painter().layout_no_wrap(meta.clone(), regular(10.0), t.menu_dim).size().x;
+            let meta_w = ui.painter().layout_no_wrap(meta.clone(), regular(text_size::SMALL), t.menu_dim).size().x;
             ui.painter().text(
                 pos2(edit_r.min.x - 4.0, r.center().y),
                 Align2::RIGHT_CENTER,
                 meta,
-                regular(10.0),
+                regular(text_size::SMALL),
                 if hovered { t.menu_text } else { t.menu_dim },
             );
             let max_w = edit_r.min.x - 12.0 - meta_w - (r.min.x + 8.0);
@@ -437,7 +437,7 @@ fn style_row(ui: &mut Ui, s: &Style, key: Key, slot: StyleSlot, applied: bool, e
         }
         None => {
             preview(ui, Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(14.0, 14.0)), s, slot);
-            crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 26.0, r.center().y), leaf(&s.name), regular(11.0), t.menu_text, W - 64.0);
+            crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 26.0, r.center().y), leaf(&s.name), regular(text_size::BODY), t.menu_text, W - 64.0);
         }
     }
     // A style with variables bound inside it is marked (its users follow their own modes).
@@ -473,15 +473,15 @@ fn style_grid(ui: &mut Ui, list: &[(&Style, Key)], applied: Option<&Key>, editab
     let per_row = ((W - 8.0 + 6.0) / (cell.x + 6.0)).floor().max(1.0) as usize;
     for chunk in list.chunks(per_row) {
         ui.horizontal(|ui| {
-            ui.add_space(4.0);
-            ui.spacing_mut().item_spacing.x = 6.0;
+            ui.add_space(space::XS);
+            ui.spacing_mut().item_spacing.x = space::S;
             for (s, key) in chunk {
                 let (r, resp) = ui.allocate_exact_size(cell, Sense::click());
                 match text_def(s) {
                     Some(def) => {
                         let fill = if resp.hovered() { t.menu_hover } else { Color32::from_white_alpha(14) };
-                        ui.painter().rect_filled(r, CornerRadius::same(5), fill);
-                        let sample_w = ui.painter().layout_no_wrap("Ag".into(), regular(18.0), t.menu_text).size().x;
+                        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), fill);
+                        let sample_w = ui.painter().layout_no_wrap("Ag".into(), regular(text_size::DISPLAY), t.menu_text).size().x;
                         text_sample(
                             ui,
                             def,
@@ -496,9 +496,19 @@ fn style_grid(ui: &mut Ui, list: &[(&Style, Key)], applied: Option<&Key>, editab
                     None => preview(ui, r, s, StyleSlot::Fill),
                 }
                 if applied == Some(key) {
-                    ui.painter().rect_stroke(r.expand(2.0), CornerRadius::same(5), Stroke::new(2.0, crate::theme::ACCENT), egui::StrokeKind::Inside);
+                    ui.painter().rect_stroke(
+                        r.expand(2.0),
+                        CornerRadius::same(radius::MEDIUM),
+                        Stroke::new(2.0, crate::theme::ACCENT),
+                        egui::StrokeKind::Inside,
+                    );
                 } else if resp.hovered() && !text {
-                    ui.painter().rect_stroke(r.expand(2.0), CornerRadius::same(4), Stroke::new(1.0, t.menu_text), egui::StrokeKind::Inside);
+                    ui.painter().rect_stroke(
+                        r.expand(2.0),
+                        CornerRadius::same(radius::MEDIUM),
+                        Stroke::new(1.0, t.menu_text),
+                        egui::StrokeKind::Inside,
+                    );
                 }
                 let tip = match text_def(s) {
                     Some(def) => format!("{}\n{} {} · {}", s.name, def.font_family, def.font_style, text_meta(def)),
@@ -508,7 +518,7 @@ fn style_grid(ui: &mut Ui, list: &[(&Style, Key)], applied: Option<&Key>, editab
                 react(&resp, key.clone(), editable(key), out);
             }
         });
-        ui.add_space(2.0);
+        ui.add_space(space::XXS);
     }
 }
 
@@ -551,13 +561,13 @@ fn listing(app: &FigApp, ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut 
             out.act = Some(Act::ToggleView);
         }
     }
-    ui.add_space(4.0);
-    let r = ui.add(egui::TextEdit::singleline(&mut p.query).hint_text(tr("Search")).font(regular(11.0)).desired_width(W));
+    ui.add_space(space::XS);
+    let r = ui.add(egui::TextEdit::singleline(&mut p.query).hint_text(tr("Search")).font(regular(text_size::BODY)).desired_width(W));
     crate::widgets::select_all_on_focus(ui, &r, &p.query);
     if !r.has_focus() && !crate::a11y::field_focused(ui.ctx()) {
         r.request_focus();
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     let q = p.query.trim().to_lowercase();
     let libs = crate::variable_ui::libraries(app, doc);
     let mut sources: Vec<(Option<&PublishedLibrary>, Vec<&Style>)> = vec![(None, offered(doc, None, slot, &q))];
@@ -589,7 +599,7 @@ fn listing(app: &FigApp, ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut 
         }
         for (lib, list) in &sources {
             if let Some(l) = lib {
-                ui.add_space(6.0);
+                ui.add_space(space::S);
                 caption(ui, &l.manifest.name);
             } else if list.is_empty() {
                 continue;
@@ -607,12 +617,12 @@ fn listing(app: &FigApp, ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut 
                     let closed = q.is_empty() && app.ui.style_folds.contains(&fold);
                     let (r, resp) = ui.allocate_exact_size(vec2(W, ROW_H), Sense::click());
                     if resp.hovered() {
-                        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+                        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
                     }
                     let chevron = Rect::from_center_size(pos2(r.min.x + 10.0, r.center().y), vec2(10.0, 10.0));
                     icons::paint(ui.painter(), chevron, if closed { Icon::ChevronRight } else { Icon::Chevron }, t.menu_dim);
                     let label = f.split('/').map(str::trim).collect::<Vec<_>>().join(" / ");
-                    crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 22.0, r.center().y), &label, regular(11.0), t.menu_dim, W - 26.0);
+                    crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 22.0, r.center().y), &label, regular(text_size::BODY), t.menu_dim, W - 26.0);
                     if resp.clicked() && q.is_empty() {
                         out.act = Some(Act::ToggleFolder(fold.clone()));
                     }
@@ -624,7 +634,7 @@ fn listing(app: &FigApp, ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut 
                 // Library styles are read-only here.
                 let editable = |k: &Key| k.library.is_none();
                 if grid {
-                    ui.add_space(4.0);
+                    ui.add_space(space::XS);
                     style_grid(ui, &keyed, applied.as_ref(), editable, out);
                 } else {
                     for (s, key) in keyed {
@@ -636,7 +646,7 @@ fn listing(app: &FigApp, ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut 
             }
         }
         if !colors.is_empty() {
-            ui.add_space(6.0);
+            ui.add_space(space::S);
             caption(ui, tr("Color variables"));
         }
         for (lib, c, vars) in &colors {
@@ -656,14 +666,14 @@ fn property_row(ui: &mut Ui, label: &str, paint: Option<&Paint>, slot: StyleSlot
     let t = Tokens::get(ui.ctx());
     let (r, resp) = ui.allocate_exact_size(vec2(W, ROW_H), if paint.is_some() { Sense::click() } else { Sense::hover() });
     if paint.is_some() && resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
     }
     let pr = Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(14.0, 14.0));
     match paint {
         Some(p) => widgets::paint_swatch(ui.painter(), pr, p),
         None => icons::paint(ui.painter(), pr, slot.icon(), t.menu_text),
     }
-    ui.painter().text(pos2(r.min.x + 26.0, r.center().y), Align2::LEFT_CENTER, label, regular(11.0), t.menu_text);
+    ui.painter().text(pos2(r.min.x + 26.0, r.center().y), Align2::LEFT_CENTER, label, regular(text_size::BODY), t.menu_text);
     paint.is_some() && resp.clicked()
 }
 
@@ -682,15 +692,15 @@ fn binding_cell(ui: &mut Ui, doc: &Document, style: &Style, field: &str, kind: f
         return ui.rect_contains_pointer(b);
     };
     let id = Id::unique(("style_binding", &style.id, field));
-    let shown = widgets::elide_font(ui, leaf(name), 90.0, regular(10.0));
-    let w = ui.painter().layout_no_wrap(shown.clone(), regular(10.0), t.menu_dim).size().x + 22.0;
+    let shown = widgets::elide_font(ui, leaf(name), 90.0, regular(text_size::SMALL));
+    let w = ui.painter().layout_no_wrap(shown.clone(), regular(text_size::SMALL), t.menu_dim).size().x + 22.0;
     let chip = Rect::from_min_max(pos2(row.max.x - w - 4.0, row.min.y + 4.0), pos2(row.max.x - 4.0, row.max.y - 4.0));
     let resp =
         ui.interact(chip, id, Sense::click()).on_hover_text(crate::i18n::trf("Bound to {name}. Click to detach the variable.", &[("name", &name)]));
-    ui.painter().rect_filled(chip, CornerRadius::same(4), if resp.hovered() { t.menu_hover } else { t.menu });
-    ui.painter().rect_stroke(chip, CornerRadius::same(4), Stroke::new(1.0, t.menu_dim.gamma_multiply(0.4)), egui::StrokeKind::Inside);
+    ui.painter().rect_filled(chip, CornerRadius::same(radius::MEDIUM), if resp.hovered() { t.menu_hover } else { t.menu });
+    ui.painter().rect_stroke(chip, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.menu_dim.gamma_multiply(0.4)), egui::StrokeKind::Inside);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(chip.min.x + 9.0, chip.center().y), vec2(11.0, 11.0)), Icon::Variable, t.menu_dim);
-    ui.painter().text(pos2(chip.min.x + 18.0, chip.center().y), Align2::LEFT_CENTER, shown, regular(10.0), t.menu_text);
+    ui.painter().text(pos2(chip.min.x + 18.0, chip.center().y), Align2::LEFT_CENTER, shown, regular(text_size::SMALL), t.menu_text);
     if resp.clicked() {
         out.act = Some(Act::Unbind(style.id.clone(), field.to_string()));
     }
@@ -757,12 +767,12 @@ fn set_text(def: &TextStyle, id: &str, out: &mut Frame, f: impl FnOnce(&mut Text
 fn text_sample_header(ui: &mut Ui, def: &TextStyle, out: &mut Frame) {
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(W, 40.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(5), Color32::from_white_alpha(14));
+    ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), Color32::from_white_alpha(14));
     text_sample(ui, def, "Ag", 28.0, pos2(r.min.x + 10.0, r.center().y), 60.0, r.height() - 4.0, &mut out.budget);
     let summary = format!("{} {}\n{}", def.font_family, def.font_style, text_meta(def));
-    let g = ui.painter().layout(summary, regular(10.5), t.menu_dim, W - 80.0);
+    let g = ui.painter().layout(summary, regular(text_size::BODY), t.menu_dim, W - 80.0);
     ui.painter().galley(pos2(r.min.x + 72.0, r.center().y - g.size().y / 2.0), g, t.menu_dim);
-    ui.add_space(6.0);
+    ui.add_space(space::S);
 }
 
 /// The font field: a variable chip when bound, else a dropdown whose menu is returned.
@@ -912,7 +922,7 @@ fn letter_spacing_field(ui: &mut Ui, doc: &Document, style: &Style, def: &TextSt
 /// spacing. Returns the font and style dropdowns, whose menus are opened after the fields.
 fn text_property_fields(ui: &mut Ui, doc: &Document, style: &Style, def: &TextStyle, out: &mut Frame) -> (Option<Response>, Option<Response>) {
     let half = (W - 8.0) / 2.0;
-    ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+    ui.spacing_mut().item_spacing = vec2(space::M, space::S);
     let family_resp = font_family_field(ui, doc, style, def, out);
     let style_resp = font_style_size_row(ui, doc, style, def, half, out);
     ui.horizontal(|ui| {
@@ -1018,7 +1028,7 @@ fn paragraph_rows(ui: &mut Ui, ps: &ParagraphStyle) {
     if rows.is_empty() {
         return;
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     for row in rows {
         caption(ui, &row);
     }
@@ -1038,9 +1048,9 @@ fn editor(ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut Frame) {
     if menu_icon(ui, Rect::from_min_size(hr.min, vec2(24.0, 24.0)), Icon::ChevronLeft, tr("Back to styles"), false).clicked() {
         out.act = Some(Act::Back);
     }
-    ui.add_space(6.0);
+    ui.add_space(space::S);
     caption(ui, tr("Name"));
-    let r = ui.add(egui::TextEdit::singleline(&mut e.name).font(regular(11.0)).desired_width(W));
+    let r = ui.add(egui::TextEdit::singleline(&mut e.name).font(regular(text_size::BODY)).desired_width(W));
     if e.focus {
         r.request_focus();
         let mut state = egui::TextEdit::load_state(ui.ctx(), r.id).unwrap_or_default();
@@ -1050,10 +1060,10 @@ fn editor(ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut Frame) {
         e.focus = false;
     }
     crate::widgets::select_all_on_focus(ui, &r, &e.name);
-    ui.add_space(6.0);
+    ui.add_space(space::S);
     caption(ui, tr("Description"));
-    ui.add(egui::TextEdit::multiline(&mut e.description).font(regular(11.0)).desired_width(W).desired_rows(2));
-    ui.add_space(8.0);
+    ui.add(egui::TextEdit::multiline(&mut e.description).font(regular(text_size::BODY)).desired_width(W).desired_rows(2));
+    ui.add_space(space::M);
     caption(ui, tr("Properties"));
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
@@ -1089,7 +1099,7 @@ fn editor(ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut Frame) {
             StyleKind::Text { style: def, .. } => text_properties(ui, doc, &style, def, out),
         }
     });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     ui.horizontal(|ui| {
         if has_selection && menu_button(ui, tr("Update from selection")).on_hover_text(tr("Take the values from the first selected layer")).clicked()
         {
@@ -1296,7 +1306,7 @@ pub fn local_styles(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
                     // Focused as it is first drawn: a focus asked for before its field is drawn
                     // isn't in the screen reader tree (UI Automation aborts the app, #224).
                     let start = ui.data_mut(|d| d.remove_temp::<bool>(folder_rename_id().with("start"))).unwrap_or(false);
-                    let (out, open) = widgets::rename_field(ui, folder_rename_id().with(*f), f, text_r, regular(11.0), start);
+                    let (out, open) = widgets::rename_field(ui, folder_rename_id().with(*f), f, text_r, regular(text_size::BODY), start);
                     if let Some(name) = out {
                         run = Some(("style.renameFolder", json!({"folder": f, "name": name})));
                     }
@@ -1305,7 +1315,7 @@ pub fn local_styles(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
                     }
                 } else {
                     let resp = resp.tip(*f);
-                    crate::bidi::paint_name(ui.painter(), text_r.left_center(), f, semibold(11.0), t.text, text_r.width());
+                    crate::bidi::paint_name(ui.painter(), text_r.left_center(), f, semibold(text_size::BODY), t.text, text_r.width());
                     crate::right::context_popup(&resp).show(|ui| {
                         if crate::right::menu_item(ui, tr("Rename folder"), "") {
                             ui.data_mut(|d| d.insert_temp(folder_rename_id(), f.to_string()));
@@ -1338,12 +1348,12 @@ pub fn local_styles(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
                         pos2(r.max.x - widgets::PAD, r.center().y),
                         Align2::RIGHT_CENTER,
                         text_meta(def),
-                        regular(10.0),
+                        regular(text_size::SMALL),
                         t.text_secondary,
                     );
                     name_w -= meta.width() + 8.0;
                 }
-                crate::bidi::paint_name(ui.painter(), pos2(x + 24.0, r.center().y), leaf(&s.name), regular(11.0), t.text, name_w);
+                crate::bidi::paint_name(ui.painter(), pos2(x + 24.0, r.center().y), leaf(&s.name), regular(text_size::BODY), t.text, name_w);
                 let tip = if s.description.is_empty() { s.name.clone() } else { format!("{}\n{}", s.name, s.description) };
                 let resp = resp.tip(tip);
                 if resp.clicked() {

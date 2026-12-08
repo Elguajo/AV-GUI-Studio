@@ -7,7 +7,7 @@ use figcraft_engine::keymap::{GESTURES, Group, KEYS, Platform};
 
 use crate::FigApp;
 use crate::i18n::{self, tr};
-use crate::theme::{Tokens, regular};
+use crate::theme::{Tokens, radius, regular, space, text_size};
 
 /// Most keys a row shows (a command's first bindings; the rest stay in the menus' alternates).
 const MAX_KEYS: usize = 2;
@@ -59,11 +59,11 @@ fn rows(group: Option<Group>, query: &str, platform: Platform) -> Vec<Row> {
 
 /// Paint `text` as a keycap ending at `right`; returns its left edge.
 fn keycap(ui: &Ui, t: &Tokens, text: &str, right: f32, cy: f32) -> f32 {
-    let galley = ui.painter().layout_no_wrap(text.to_string(), regular(11.0), t.text);
+    let galley = ui.painter().layout_no_wrap(text.to_string(), regular(text_size::BODY), t.text);
     let w = galley.size().x + 10.0;
     let r = egui::Rect::from_min_size(pos2(right - w, cy - 10.0), vec2(w, 20.0));
-    ui.painter().rect_filled(r, CornerRadius::same(4), t.field);
-    ui.painter().rect_stroke(r, CornerRadius::same(4), Stroke::new(1.0, t.border), StrokeKind::Inside);
+    ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.field);
+    ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), StrokeKind::Inside);
     ui.painter().galley(pos2(r.min.x + 5.0, cy - galley.size().y / 2.0), galley, t.text);
     r.min.x
 }
@@ -71,14 +71,14 @@ fn keycap(ui: &Ui, t: &Tokens, text: &str, right: f32, cy: f32) -> f32 {
 fn row(ui: &mut Ui, t: &Tokens, row: &Row, width: f32) {
     let (r, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::hover());
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(4), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let cy = r.center().y;
     let mut right = r.max.x - 6.0;
     for (i, k) in row.keys.iter().enumerate().rev() {
         right = keycap(ui, t, k, right, cy);
         if i > 0 {
-            let or = ui.painter().layout_no_wrap(tr("or").into(), regular(10.0), t.text_tertiary);
+            let or = ui.painter().layout_no_wrap(tr("or").into(), regular(text_size::SMALL), t.text_tertiary);
             right -= 4.0 + or.size().x;
             ui.painter().galley(pos2(right, cy - or.size().y / 2.0), or, t.text_tertiary);
             right -= 4.0;
@@ -87,11 +87,11 @@ fn row(ui: &mut Ui, t: &Tokens, row: &Row, width: f32) {
     let label_w = (right - r.min.x - 14.0).max(20.0);
     // Measured in the font it's painted in: a long translation ends with "…" before the keycaps and
     // shows in full on hover.
-    let label = crate::widgets::elide_font(ui, &row.label, label_w, regular(12.0));
+    let label = crate::widgets::elide_font(ui, &row.label, label_w, regular(text_size::MEDIUM));
     if label != row.label {
         resp.on_hover_text(&*row.label);
     }
-    ui.painter().text(pos2(r.min.x + 6.0, cy), Align2::LEFT_CENTER, label, regular(12.0), t.text);
+    ui.painter().text(pos2(r.min.x + 6.0, cy), Align2::LEFT_CENTER, label, regular(text_size::MEDIUM), t.text);
 }
 
 pub fn show(app: &mut FigApp, ctx: &Context) {
@@ -111,14 +111,14 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                 crate::widgets::select_all_on_focus(ui, &r, &app.ui.shortcuts_query);
             });
         });
-        ui.add_space(10.0);
+        ui.add_space(space::M);
         let searching = !app.ui.shortcuts_query.trim().is_empty();
         let list = rows((!searching).then_some(app.ui.shortcuts_tab), &app.ui.shortcuts_query, platform);
         let body_h = (ROW_H + 2.0) * tallest_column().min(MAX_ROWS) as f32;
         if list.is_empty() {
             ui.allocate_ui(vec2(width, body_h), |ui| {
                 ui.set_min_height(body_h);
-                ui.label(egui::RichText::new(tr("No shortcuts match")).color(t.text_secondary).font(regular(12.0)));
+                ui.label(egui::RichText::new(tr("No shortcuts match")).color(t.text_secondary).font(regular(text_size::MEDIUM)));
             });
             return;
         }
@@ -132,7 +132,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                 for chunk in list.chunks(per.max(1)) {
                     ui.vertical(|ui| {
                         ui.set_width(col_w);
-                        ui.spacing_mut().item_spacing.y = 2.0;
+                        ui.spacing_mut().item_spacing.y = space::XXS;
                         for r in chunk {
                             row(ui, &t, r, col_w);
                         }

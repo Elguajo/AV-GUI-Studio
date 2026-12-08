@@ -24,7 +24,7 @@ use figcraft_engine::keymap;
 
 use crate::FigApp;
 use crate::i18n::tr;
-use crate::theme::Tokens;
+use crate::theme::{Tokens, radius};
 
 /// The commands F6 and Shift+F6 are bound to.
 pub const NEXT_REGION: &str = "view.nextRegion";
@@ -752,7 +752,7 @@ fn ring(ctx: &Context) {
 
 fn paint_ring(painter: &egui::Painter, rect: Rect) {
     let t = Tokens::get(painter.ctx());
-    painter.rect_stroke(rect, CornerRadius::same(6), Stroke::new(2.0, t.focus), StrokeKind::Outside);
+    painter.rect_stroke(rect, CornerRadius::same(radius::MEDIUM), Stroke::new(2.0, t.focus), StrokeKind::Outside);
 }
 
 /// The focus ring goes round `rect` (inside `ui`'s clip) while `resp` has the keyboard: a control

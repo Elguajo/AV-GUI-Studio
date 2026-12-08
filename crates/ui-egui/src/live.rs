@@ -25,7 +25,7 @@ use crate::a11y::{self, Tip};
 use crate::i18n::{tr, tr_noop, trf, trn};
 use crate::icons::{self, Icon};
 use crate::right::{menu_item, menu_item_with, menu_popup};
-use crate::theme::{ACCENT, Tokens, regular, semibold};
+use crate::theme::{ACCENT, Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets;
 
 pub mod agent;
@@ -36,6 +36,10 @@ const BROWSER_NOTE: &str = tr_noop(
 );
 
 /// How undo works in a session (per person).
+/// The share code, large enough to read out to someone: online, and in a local session.
+const CODE_ONLINE: f32 = 24.0;
+const CODE_LOCAL: f32 = 15.0;
+
 const UNDO_NOTE: &str = tr_noop("Undo takes back only your own changes; what others changed since stays.");
 
 /// What a view link means for you.
@@ -206,9 +210,9 @@ pub fn pointer(painter: &egui::Painter, tip: Pos2, fill: Color32) {
 /// A name tag in a person's colour, placed by `align` at `anchor` (next to their pointer, above
 /// their text caret).
 pub(crate) fn name_tag(painter: &egui::Painter, anchor: Pos2, align: Align2, name: &str, fill: Color32) {
-    let galley = painter.layout_no_wrap(name.to_string(), semibold(11.0), text_on(fill));
+    let galley = painter.layout_no_wrap(name.to_string(), semibold(text_size::BODY), text_on(fill));
     let r = align.anchor_size(anchor, galley.size() + vec2(12.0, 6.0));
-    painter.rect_filled(r, CornerRadius::same(4), fill);
+    painter.rect_filled(r, CornerRadius::same(radius::MEDIUM), fill);
     painter.galley(r.min + vec2(6.0, 3.0), galley, text_on(fill));
 }
 
@@ -234,8 +238,8 @@ fn chat_fade(ctx: &egui::Context, age: f64, reduce: bool) -> f32 {
 /// message, in their colour, `alpha` opaque.
 fn chat_bubble(painter: &egui::Painter, tip: Pos2, name: Option<&str>, text: &str, fill: Color32, alpha: f32) {
     let fg = text_on(fill).gamma_multiply(alpha);
-    let body = painter.layout(text.to_string(), regular(12.0), fg, CHAT_WIDTH);
-    let head = name.map(|n| painter.layout_no_wrap(n.to_string(), semibold(10.0), fg.gamma_multiply(0.8)));
+    let body = painter.layout(text.to_string(), regular(text_size::MEDIUM), fg, CHAT_WIDTH);
+    let head = name.map(|n| painter.layout_no_wrap(n.to_string(), semibold(text_size::SMALL), fg.gamma_multiply(0.8)));
     let head_h = head.as_ref().map_or(0.0, |g| g.size().y + 2.0);
     let w = body.size().x.max(head.as_ref().map_or(0.0, |g| g.size().x));
     let r = Rect::from_min_size(tip + vec2(12.0, 16.0), vec2(w + 20.0, head_h + body.size().y + 12.0));
@@ -399,14 +403,14 @@ pub fn chat_box(app: &mut FigApp, ctx: &egui::Context) {
             egui::Frame::NONE
                 .fill(fill)
                 .corner_radius(BUBBLE)
-                .inner_margin(egui::Margin::symmetric(10, 6))
+                .inner_margin(crate::theme::margin_xy(space::M, space::S))
                 .show(ui, |ui| {
-                    let w = ui.painter().layout_no_wrap(chat.text.clone(), regular(12.0), fg).size().x + 8.0;
+                    let w = ui.painter().layout_no_wrap(chat.text.clone(), regular(text_size::MEDIUM), fg).size().x + 8.0;
                     ui.add(
                         egui::TextEdit::singleline(&mut chat.text)
                             .id(egui::Id::unique("live_chat_text"))
                             .frame(egui::Frame::NONE)
-                            .font(regular(12.0))
+                            .font(regular(text_size::MEDIUM))
                             .text_color(fg)
                             .hint_text(egui::RichText::new(tr("Say something")).color(fg.gamma_multiply(0.7)))
                             .char_limit(Signal::MAX_CHAT)
@@ -466,16 +470,16 @@ pub fn connection_banner(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) ->
         ui.painter().rect_filled(strip, egui::CornerRadius::ZERO, t.danger);
         let button = |ui: &mut Ui, label: &str| {
             ui.add(
-                egui::Button::new(egui::RichText::new(label).font(regular(11.0)).color(ink))
+                egui::Button::new(egui::RichText::new(label).font(regular(text_size::BODY)).color(ink))
                     .fill(Color32::TRANSPARENT)
                     .stroke(Stroke::new(1.0, ink))
-                    .corner_radius(egui::CornerRadius::same(4)),
+                    .corner_radius(egui::CornerRadius::same(radius::MEDIUM)),
             )
             .clicked()
         };
         let inner = strip.shrink2(vec2(12.0, 0.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
+            ui.spacing_mut().item_spacing.x = space::M;
             if gone {
                 dismiss = button(ui, tr("Dismiss"));
                 save = button(ui, tr("Save a copy…"));
@@ -484,7 +488,7 @@ pub fn connection_banner(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) ->
                 try_now = button(ui, label);
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                ui.add(egui::Label::new(egui::RichText::new(text).font(regular(11.0)).color(ink)).truncate());
+                ui.add(egui::Label::new(egui::RichText::new(text).font(regular(text_size::BODY)).color(ink)).truncate());
             });
         });
     });
@@ -513,7 +517,7 @@ pub fn spotlight_banner(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) {
     };
     let t = Tokens::get(ctx);
     let clicked = widgets::canvas_banner(ctx, egui::Id::unique("live_spotlight"), canvas, |ui| {
-        ui.label(egui::RichText::new(text).font(regular(11.0)).color(t.text));
+        ui.label(egui::RichText::new(text).font(regular(text_size::BODY)).color(t.text));
         widgets::button(ui, button, true, true).clicked()
     });
     if clicked {
@@ -525,7 +529,7 @@ pub fn spotlight_banner(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) {
 fn follow_frame(painter: &egui::Painter, canvas: Rect, name: &str, fill: Color32) {
     painter.rect_stroke(canvas.shrink(1.0), CornerRadius::ZERO, Stroke::new(2.0, fill), egui::StrokeKind::Inside);
     let text = trf("Following {name} · {key} to stop", &[("name", &name), ("key", &crate::toolbar::pretty_shortcut("Escape"))]);
-    let galley = painter.layout_no_wrap(text, semibold(11.0), text_on(fill));
+    let galley = painter.layout_no_wrap(text, semibold(text_size::BODY), text_on(fill));
     let r = Rect::from_center_size(pos2(canvas.center().x, canvas.min.y + 2.0 + (galley.size().y + 6.0) / 2.0), galley.size() + vec2(16.0, 6.0));
     painter.rect_filled(r, CornerRadius { nw: 0, ne: 0, sw: 6, se: 6 }, fill);
     painter.galley(r.min + vec2(8.0, 3.0), galley, text_on(fill));
@@ -602,7 +606,7 @@ pub fn people_bar(app: &mut FigApp, ui: &mut Ui, area: Rect) {
         let c = pos2(x, cy);
         ring(ui, c);
         ui.painter().circle_filled(c, R, t.pressed);
-        ui.painter().text(c, Align2::CENTER_CENTER, format!("+{more}"), semibold(10.0), t.text);
+        ui.painter().text(c, Align2::CENTER_CENTER, format!("+{more}"), semibold(text_size::SMALL), t.text);
     }
     if let Some(name) = &agent {
         x += STEP;
@@ -612,7 +616,7 @@ pub fn people_bar(app: &mut FigApp, ui: &mut Ui, area: Rect) {
     let cresp = ui.interact(chev, ui.scope_id().with("live_people"), Sense::click());
     a11y::menu_button(&cresp, tr("People in this file"), a11y::menu_open(&cresp));
     if cresp.hovered() {
-        ui.painter().rect_filled(chev, CornerRadius::same(4), t.hover);
+        ui.painter().rect_filled(chev, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), Rect::from_center_size(chev.center(), vec2(10.0, 10.0)), Icon::Chevron, t.icon_secondary);
     clicked = people_menu(app, &cresp, (&me_name, me_fill), &peers, follow).or(clicked);
@@ -667,20 +671,20 @@ fn people_menu(
 pub fn share_popover(app: &mut FigApp, anchor: &egui::Response) {
     menu_popup(anchor).width(300.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         let t = Tokens::get(ui.ctx());
-        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.spacing_mut().item_spacing.y = space::S;
         ui.set_max_width(300.0);
         // Menus lay out justified and don't wrap: the session's notes wrap, left-aligned, within
         // the popover's width.
         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             let status = app.session.live().status.clone();
             let role = app.session.live().role();
             let others = app.session.live().peers.len();
             let published = app.session.live().published.is_some();
             let share = app.session.live().share.clone().filter(|_| status.active());
             let title = if status.active() { tr("Live session") } else { tr("Share this file") };
-            ui.label(egui::RichText::new(title).font(semibold(12.0)));
+            ui.label(egui::RichText::new(title).font(semibold(text_size::MEDIUM)));
             // Connecting with a tab already chosen and nobody's welcome yet: the upload.
             let publishing = status == Status::Connecting && role.is_none() && app.session.live().doc_uid.is_some();
             let (line, col) = match (&status, role) {
@@ -759,7 +763,7 @@ fn online_note(app: &mut FigApp, ui: &mut Ui, t: &Tokens, server: &str) {
         Some(_) => widgets::label(ui, tr("This server takes files only with its key: see Advanced."), t.danger),
         None if app.session.waiting_for(SERVER_INFO) => widgets::label(ui, tr("Asking the server…"), t.text_secondary),
         None => {
-            let about = egui::Link::new(egui::RichText::new(tr("About this server")).font(regular(11.0)));
+            let about = egui::Link::new(egui::RichText::new(tr("About this server")).font(regular(text_size::BODY)));
             if ui.add(about).on_hover_text(tr("Who runs it, its terms and how long it keeps files")).clicked() {
                 ask_server(app, &ui.ctx().clone(), server.to_string());
             }
@@ -1122,8 +1126,8 @@ fn share_ui(app: &mut FigApp, ui: &mut Ui, t: &Tokens, share: &Share) {
     match share.code() {
         Some(code) => {
             ui.vertical_centered(|ui| {
-                ui.add_space(2.0);
-                ui.label(egui::RichText::new(&code).font(egui::FontId::monospace(if online { 24.0 } else { 15.0 })).color(t.text))
+                ui.add_space(space::XXS);
+                ui.label(egui::RichText::new(&code).font(egui::FontId::monospace(if online { CODE_ONLINE } else { CODE_LOCAL })).color(t.text))
                     .on_hover_text(tr("Others type this under Share ▸ Join with a code"));
             });
             ui.horizontal(|ui| {
@@ -1153,7 +1157,8 @@ fn share_ui(app: &mut FigApp, ui: &mut Ui, t: &Tokens, share: &Share) {
     };
     widgets::label(ui, who, t.text_secondary);
     let here = trf("Here: {names}", &[("names", &names.join(", "))]);
-    ui.label(egui::RichText::new(widgets::elide(ui, &here, ui.available_width())).font(regular(11.0)).color(t.text_secondary)).on_hover_text(here);
+    ui.label(egui::RichText::new(widgets::elide(ui, &here, ui.available_width())).font(regular(text_size::BODY)).color(t.text_secondary))
+        .on_hover_text(here);
     if let Some(h) = &hosting {
         host_line(ui, t, &h.operator, &h.terms);
         expiry_line(ui, t, h.expires);
@@ -1229,7 +1234,7 @@ fn host_line(ui: &mut Ui, t: &Tokens, operator: &str, terms: &str) {
         return;
     }
     ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
+        ui.spacing_mut().item_spacing.x = space::XS;
         if !operator.is_empty() {
             widgets::label(ui, &trf("Hosted by {operator}", &[("operator", &operator)]), t.text_secondary);
         }
@@ -1237,7 +1242,7 @@ fn host_line(ui: &mut Ui, t: &Tokens, operator: &str, terms: &str) {
             if !operator.is_empty() {
                 widgets::label(ui, "·", t.text_secondary);
             }
-            ui.hyperlink_to(egui::RichText::new(tr("Terms")).font(regular(11.0)), terms).on_hover_text(terms);
+            ui.hyperlink_to(egui::RichText::new(tr("Terms")).font(regular(text_size::BODY)), terms).on_hover_text(terms);
         }
     });
 }
@@ -1298,7 +1303,7 @@ fn link_rows(app: &mut FigApp, ui: &mut Ui, rows: &[(&str, &String, &str)]) {
             ui.vertical(|ui| {
                 ui.set_width(w);
                 widgets::label(ui, label, t.text_secondary);
-                ui.label(egui::RichText::new(widgets::elide(ui, value, w)).font(regular(10.5)).monospace());
+                ui.label(egui::RichText::new(widgets::elide(ui, value, w)).font(regular(text_size::BODY)).monospace());
             });
             if widgets::button(ui, tr("Copy"), false, true).on_hover_text(trf("Copy the {label}", &[("label", &label.to_lowercase())])).clicked() {
                 app.clipboard_set_text(value);
@@ -1469,7 +1474,7 @@ pub fn publish_dialog(app: &mut FigApp, ctx: &egui::Context) {
         a11y::text(&nresp, tr("File name"), &form.name);
         crate::widgets::select_all_on_focus(ui, &nresp, &form.name);
         go |= nresp.lost_focus() && enter(ui) && (keyed || open_server);
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         ui.horizontal(|ui| {
             go |= widgets::button(ui, tr("Publish"), true, keyed || open_server).clicked();
             cancel = widgets::button(ui, tr("Cancel"), false, true).clicked();
@@ -1526,7 +1531,7 @@ fn published_dialog(app: &mut FigApp, ctx: &egui::Context) {
             host_line(ui, &t, &h.operator, &h.terms);
         }
         widgets::label(ui, tr(PLAIN_NOTE), t.text_secondary);
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         done = widgets::button(ui, tr("Done"), true, true).clicked();
     });
     if !open || done {

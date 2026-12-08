@@ -12,7 +12,7 @@ use figcraft_geom::Point;
 use serde_json::json;
 
 use crate::FigApp;
-use crate::theme::semibold;
+use crate::theme::{radius, semibold, text_size};
 
 /// Ruler thickness (matches the canvas rulers).
 const RULER: f32 = 20.0;
@@ -344,13 +344,13 @@ pub fn draw(app: &FigApp, painter: &egui::Painter) {
 /// The guide's offset (in its page's or frame's coordinates), in a tag next to its ruler or at the
 /// start of a frame guide.
 fn label(app: &FigApp, painter: &egui::Painter, r: Rect, g: &Placed) {
-    let galley = painter.layout_no_wrap(crate::canvas::fmt(g.offset), semibold(10.0), Color32::WHITE);
+    let galley = painter.layout_no_wrap(crate::canvas::fmt(g.offset), semibold(text_size::SMALL), Color32::WHITE);
     let size = galley.size() + vec2(8.0, 4.0);
     let [a, _] = segment(app, g, r);
     // A canvas narrower or shorter than the ruler leaves `min > max`; keep the tag at the ruler edge then.
     let (lo_x, lo_y) = (r.min.x + RULER, r.min.y + RULER);
     let at = pos2(a.x.clamp(lo_x, r.max.x.max(lo_x)) + 4.0, a.y.clamp(lo_y, r.max.y.max(lo_y)) + 4.0);
     let tag = Rect::from_min_size(at, size);
-    painter.rect_filled(tag, CornerRadius::same(3), GUIDE);
+    painter.rect_filled(tag, CornerRadius::same(radius::SMALL), GUIDE);
     painter.galley(tag.min + vec2(4.0, 2.0), galley, Color32::WHITE);
 }

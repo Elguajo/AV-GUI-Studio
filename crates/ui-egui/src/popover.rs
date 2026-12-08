@@ -18,7 +18,7 @@ use egui::{Align2, Color32, Context, CornerRadius, Id, Pos2, Rect, Sense, Ui, Ve
 use crate::a11y::Tip;
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, semibold};
+use crate::theme::{Tokens, radius, semibold, text_size};
 use crate::widgets;
 
 /// The default width: the colour picker's, and the one every detached panel shares.
@@ -36,7 +36,7 @@ const SLOT_PAD: f32 = 16.0;
 const SCREEN_GAP: f32 = 16.0;
 const EDGE: f32 = 8.0;
 /// The panel's corners.
-const RADIUS: u8 = 13;
+const RADIUS: u8 = crate::theme::radius::LARGE;
 
 /// The surface a popover draws on: the panels' own, or the dark one the style picker uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -192,7 +192,7 @@ impl Popover {
             let close_rect = Rect::from_min_size(pos2(header.max.x - CLOSE_RIGHT - CLOSE, header.center().y - CLOSE / 2.0), Vec2::splat(CLOSE));
             let handle = Rect::from_min_max(header.min, pos2(close_rect.min.x - 6.0, header.max.y));
             let drag = ui.interact(handle, self.id.with("drag"), Sense::drag());
-            let font = semibold(11.0);
+            let font = semibold(text_size::BODY);
             let title = widgets::elide_font(ui, &self.title, (handle.width() - TITLE_LEFT - 8.0).max(0.0), font.clone());
             ui.painter().text(pos2(header.min.x + TITLE_LEFT, header.center().y), Align2::LEFT_CENTER, title, font, header_text(t, dark));
             close = close_button(ui, self.id.with("close"), close_rect, dark, t);
@@ -266,7 +266,7 @@ fn header_text(t: Tokens, dark: bool) -> Color32 {
 fn close_button(ui: &mut Ui, id: Id, rect: Rect, dark: bool, t: Tokens) -> bool {
     let resp = ui.interact(rect, id, Sense::click()).tip(tr("Close"));
     if resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::same(5), if dark { Color32::from_white_alpha(20) } else { t.hover });
+        ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), if dark { Color32::from_white_alpha(20) } else { t.hover });
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(rect), Icon::Close, if dark { t.menu_text } else { t.icon });
     resp.clicked()

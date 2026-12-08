@@ -2,6 +2,7 @@ use super::{
     Arc, CJK_CHANGES, FigApp, LEFT_PANEL, MobilePanel, PANEL_DEFAULT, RIGHT_PANEL, RightTab, TOAST_SECS, ToastClock, Value, a11y, cjk, i18n, icons,
     json, repaint_in, theme,
 };
+use crate::theme::{radius, space, text_size};
 
 impl FigApp {
     /// Show what `command params` would do on the canvas as a live preview (`text.preview`) while
@@ -242,7 +243,7 @@ impl FigApp {
                         self.ui.mobile_panel = if open { None } else { Some(side) };
                     }
                 }
-                ui.add_space(4.0);
+                ui.add_space(space::XS);
             }
         });
     }
@@ -301,12 +302,12 @@ impl FigApp {
             .show(ctx, |ui| {
                 egui::Frame::NONE
                     .fill(egui::Color32::from_rgb(0x1E, 0x1E, 0x1E))
-                    .corner_radius(egui::CornerRadius::same(8))
-                    .inner_margin(egui::Margin::symmetric(14, 10))
+                    .corner_radius(egui::CornerRadius::same(radius::CARD))
+                    .inner_margin(crate::theme::margin_xy(space::L, space::M))
                     .show(ui, |ui| {
                         // Wrapped at a readable width (the area alone would wrap at a sliver).
                         let width = (screen.width() - 64.0).clamp(120.0, 480.0);
-                        let galley = ui.painter().layout(msg, theme::regular(12.0), egui::Color32::WHITE, width);
+                        let galley = ui.painter().layout(msg, theme::regular(text_size::MEDIUM), egui::Color32::WHITE, width);
                         ui.label(galley);
                     });
             });

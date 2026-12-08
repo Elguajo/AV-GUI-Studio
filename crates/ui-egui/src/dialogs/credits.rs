@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use egui::RichText;
 
 use crate::i18n::{tr, tr_noop, trf};
-use crate::theme::{Tokens, semibold};
+use crate::theme::{Tokens, semibold, space};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Contributor {
@@ -300,7 +300,7 @@ fn contributors_in(ui: &mut egui::Ui, contributors: &[Contributor], total_commit
     } else {
         egui::ScrollArea::vertical().id_salt("credits_bag").auto_shrink([false, false]).max_height(LIST_HEIGHT).show(ui, |ui| {
             // Spacing alone separates the names: a "·" between them started some lines.
-            ui.spacing_mut().item_spacing = egui::vec2(14.0, 8.0);
+            ui.spacing_mut().item_spacing = egui::vec2(space::L, space::M);
             // Each name is one unit: otherwise egui flows a link that doesn't fit onto the next
             // line as wrapped text, at the font's line height instead of the row spacing.
             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);

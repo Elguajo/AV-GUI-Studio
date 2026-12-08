@@ -8,6 +8,7 @@ use super::{
     field_row, icons, json, live, menu_item, menu_popup, regular, row, semibold, text_style_params, tr, tr_noop, trf, trim_num, uniform, vec2,
     widgets,
 };
+use crate::theme::{space, text_size};
 
 /// The font rows: family, style and size, line height and letter spacing.
 pub(super) fn font_rows(
@@ -286,14 +287,14 @@ fn type_settings(
     ui.horizontal(|ui| {
         for (i, l) in tabs.iter().enumerate() {
             let col = if tab == i { t.text } else { t.text_secondary };
-            let r = ui.add(egui::Label::new(egui::RichText::new(tr(l)).font(semibold(11.5)).color(col)).sense(Sense::click()));
+            let r = ui.add(egui::Label::new(egui::RichText::new(tr(l)).font(semibold(text_size::MEDIUM)).color(col)).sense(Sense::click()));
             if r.clicked() {
                 tab = i;
             }
         }
     });
     ui.data_mut(|d| d.insert_temp(tab_id, tab));
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     let w = ui.available_width();
     if tab == 0 {
         let deco = uniform(styles, |s| s.decoration);
@@ -348,7 +349,7 @@ fn type_settings(
         if let Some(i) = text_seg(ui, "list", &items, active, w) {
             app.run("text.listStyle", json!({"ids": ids, "style": (["none", "bulleted", "numbered"].get(i).copied().unwrap_or("none"))}));
         }
-        ui.add_space(6.0);
+        ui.add_space(space::S);
         let spacing = common(doc, ids, |n| n.kind.text().map(|t| t.list_spacing.to_bits())).flatten().map(f64::from_bits);
         field_row(ui, tr("List spacing"), |ui, fw| {
             if let Some(FieldEdit::Set(v) | FieldEdit::Scrub(v, true)) =
@@ -357,7 +358,7 @@ fn type_settings(
                 app.set_props(ids, json!({"listSpacing": v.clamp(0.0, 10_000.0)}));
             }
         });
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         let indent = common(doc, ids, |n| n.kind.text().map(|t| t.paragraph_indent.to_bits())).flatten().map(f64::from_bits);
         // Indent applies to start-aligned text only; elsewhere the field stays visible but off.
         let start_aligned =
@@ -371,7 +372,7 @@ fn type_settings(
         })
         .response
         .on_disabled_hover_text(tr("Paragraph indent applies to left-aligned text"));
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         for (key, label) in [("hangingPunctuation", tr("Hanging punctuation")), ("hangingList", tr("Hanging list"))] {
             let all_on = ids.iter().all(|i| {
                 doc.node(*i).and_then(|n| n.kind.text()).is_some_and(|t| if key == "hangingList" { t.hanging_list } else { t.hanging_punctuation })
@@ -453,7 +454,7 @@ fn type_settings(
         // Max lines only matter while truncating; no limit shows "Auto".
         if truncating == Some(true) {
             let max = common(doc, ids, |n| n.kind.text().map(|t| t.max_lines)).flatten();
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             let shown = max.map(f64::from).filter(|m| *m > 0.0);
             let empty = if max.is_some() { tr("Auto") } else { tr(MIXED) };
             if let Some(FieldEdit::Set(v) | FieldEdit::Scrub(v, true)) =
@@ -498,7 +499,7 @@ fn position_row(app: &mut FigApp, ui: &mut Ui, doc: &Document, ids: &[NodeId], w
         let want = |k: usize| if i == k { json!(true) } else { Value::Null };
         app.run("text.setFeatures", json!({"ids": ids, "features": {"sups": want(1), "subs": want(2)}}));
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// How the decoration looks: style, thickness, (underlines) offset and skip ink, and colour.
@@ -509,7 +510,7 @@ fn decoration_details(app: &mut FigApp, ui: &mut Ui, styles: &[TextStyle], apply
     if let Some(i) = text_seg(ui, "deco_style", &items, active, w) {
         apply_style(app, "textDecorationStyle", json!((["solid", "dotted", "wavy"].get(i).copied().unwrap_or("solid"))));
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     let mut lengths = vec![("textDecorationThickness", tr("Thickness"), uniform(styles, |s| s.look().thickness))];
     if underline {
         lengths.push(("textDecorationOffset", tr("Offset"), uniform(styles, |s| s.look().offset)));
@@ -535,7 +536,7 @@ fn decoration_details(app: &mut FigApp, ui: &mut Ui, styles: &[TextStyle], apply
             if !auto
                 && ui
                     .add(
-                        egui::Label::new(egui::RichText::new(tr("Auto")).font(regular(11.0)).color(Tokens::get(ui.ctx()).accent_text))
+                        egui::Label::new(egui::RichText::new(tr("Auto")).font(regular(text_size::BODY)).color(Tokens::get(ui.ctx()).accent_text))
                             .sense(Sense::click()),
                     )
                     .on_hover_text(tip)

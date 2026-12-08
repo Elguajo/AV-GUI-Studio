@@ -10,7 +10,7 @@ use figcraft_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::i18n::{tr, trf, trn};
-use crate::theme::{Tokens, semibold};
+use crate::theme::{Tokens, semibold, space, text_size};
 use crate::{FigApp, ReadFuture, RepaintWaker};
 
 /// A dropped file waiting to be opened (`file.open`, a document of its own) or imported
@@ -179,15 +179,15 @@ pub fn pending_opens(app: &mut FigApp, ctx: &egui::Context) {
         ctx,
         |ui| {
             ui.set_width(480.0);
-            ui.label(egui::RichText::new(title).font(semibold(13.0)));
-            ui.add_space(12.0);
+            ui.label(egui::RichText::new(title).font(semibold(text_size::LARGE)));
+            ui.add_space(space::L);
             for p in pending {
                 ui.horizontal(|ui| {
                     ui.add(egui::Spinner::new().size(16.0));
                     ui.label(p.label.as_str());
                 });
             }
-            ui.add_space(16.0);
+            ui.add_space(space::XL);
             ui.horizontal(|ui| {
                 ui.add(egui::Spinner::new().size(12.0));
                 ui.label(egui::RichText::new(tr("Opening the file…")).color(t.text_secondary));

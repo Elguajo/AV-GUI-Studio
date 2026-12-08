@@ -1,4 +1,5 @@
 use super::{Color32, CornerRadius, Icon, Id, Rect, Sense, Stroke, Tokens, Ui, a11y, i18n, icons, pos2, pretty_shortcut, regular, vec2};
+use crate::theme::{radius, space, text_size};
 
 /// A submenu row `label` in the menu being drawn; while it's open, `add` draws its items beside
 /// it. `key` names the submenu (its menu path, unique in its menu tree). Returns what `add`
@@ -300,18 +301,18 @@ pub(super) fn submenu_at<R>(ui: &mut Ui, options: SubmenuOptions<'_>, add: impl 
 
 /// A thin line between groups of menu items.
 pub(crate) fn separator(ui: &mut Ui) {
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
     ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(1.0, Color32::from_white_alpha(30)));
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// A menu panel drawing menu level `at`.
 pub(super) fn menu_frame<R>(ui: &mut Ui, t: &Tokens, at: At, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::NONE
         .fill(t.menu)
-        .corner_radius(CornerRadius::same(13))
-        .inner_margin(egui::Margin::same(8))
+        .corner_radius(CornerRadius::same(radius::LARGE))
+        .inner_margin(crate::theme::margin(space::M))
         .shadow(egui::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(60) })
         .show(ui, |ui| {
             // As wide as its widest row asked for (labels run longer in some languages).
@@ -415,7 +416,7 @@ pub(super) fn indented_item(ui: &mut Ui, label: &str, shortcut: &str, enabled: b
     a11y::own_focus(&resp);
     let hov = plain_row_hover(ui, &resp) && enabled;
     if hov {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
     }
     let col = if enabled { t.menu_text } else { t.menu_dim };
     if checked {
@@ -423,9 +424,9 @@ pub(super) fn indented_item(ui: &mut Ui, label: &str, shortcut: &str, enabled: b
     } else if locked {
         icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(12.0, 12.0)), Icon::Lock, col);
     }
-    let galley = ui.painter().layout_no_wrap(label.to_string(), regular(12.0), col);
+    let galley = ui.painter().layout_no_wrap(label.to_string(), regular(text_size::MEDIUM), col);
     let keys = (!shortcut.is_empty())
-        .then(|| ui.painter().layout_no_wrap(pretty_shortcut(shortcut), regular(12.0), if hov { t.menu_text } else { t.menu_dim }));
+        .then(|| ui.painter().layout_no_wrap(pretty_shortcut(shortcut), regular(text_size::MEDIUM), if hov { t.menu_text } else { t.menu_dim }));
     need_width(ui, 28.0 + indent + galley.size().x + keys.as_ref().map_or(8.0, |k| 16.0 + k.size().x + 10.0));
     let text_rect = Rect::from_min_max(pos2(r.min.x + 28.0 + indent, r.min.y), pos2(r.max.x - 8.0, r.max.y));
     ui.painter().with_clip_rect(text_rect).galley(pos2(text_rect.min.x, r.center().y - galley.size().y / 2.0), galley, col);
@@ -437,9 +438,9 @@ pub(super) fn indented_item(ui: &mut Ui, label: &str, shortcut: &str, enabled: b
 
 fn paint_submenu_row(ui: &mut Ui, r: Rect, label: &str, highlight: bool, t: &Tokens) {
     if highlight {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
     }
-    let galley = ui.painter().layout_no_wrap(label.to_string(), regular(12.0), t.menu_text);
+    let galley = ui.painter().layout_no_wrap(label.to_string(), regular(text_size::MEDIUM), t.menu_text);
     need_width(ui, 28.0 + galley.size().x + 28.0);
     ui.painter().galley(pos2(r.min.x + 28.0, r.center().y - galley.size().y / 2.0), galley, t.menu_text);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(r.max.x - 12.0, r.center().y), vec2(12.0, 12.0)), Icon::ChevronRight, t.menu_text);

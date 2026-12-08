@@ -12,7 +12,7 @@ use figcraft_geom::Point;
 use crate::FigApp;
 use crate::canvas::status_badge;
 use crate::i18n::tr;
-use crate::theme::{ACCENT, COMPONENT, Tokens, regular, semibold};
+use crate::theme::{ACCENT, COMPONENT, Tokens, radius, regular, semibold, text_size};
 
 /// Where a label goes on screen: the corner it starts at, the angle it reads along (radians,
 /// clockwise on screen) and the length of the frame's edge along that direction.
@@ -121,9 +121,9 @@ pub fn draw(app: &FigApp, painter: &Painter, t: &Tokens, doc: &Document, id: Nod
         let hidden = n.hides_contents();
         let fg = if selected { Color32::WHITE } else { t.text };
         let eye = if hidden { 16.0 } else { 0.0 };
-        let galley = crate::bidi::name_galley(painter, &n.name, semibold(11.0), fg, (edge.len - 16.0 - eye).clamp(20.0, 480.0));
+        let galley = crate::bidi::name_galley(painter, &n.name, semibold(text_size::BODY), fg, (edge.len - 16.0 - eye).clamp(20.0, 480.0));
         let r = Rect::from_min_size(tl, galley.size() + vec2(16.0 + eye, 8.0));
-        painter.rect_filled(r, CornerRadius::same(4), if selected { ACCENT } else { t.hover });
+        painter.rect_filled(r, CornerRadius::same(radius::MEDIUM), if selected { ACCENT } else { t.hover });
         if hidden {
             let ir = Rect::from_center_size(pos2(r.min.x + 14.0, r.center().y), vec2(12.0, 12.0));
             crate::icons::paint(painter, ir, crate::icons::Icon::EyeOff, fg);
@@ -138,7 +138,7 @@ pub fn draw(app: &FigApp, painter: &Painter, t: &Tokens, doc: &Document, id: Nod
             x += 14.0;
         }
         // Names longer than the frame end in an ellipsis (a right-to-left name keeps its start).
-        let galley = crate::bidi::name_galley(painter, &n.name, regular(11.0), col, (edge.len - (x - tl.x)).max(20.0));
+        let galley = crate::bidi::name_galley(painter, &n.name, regular(text_size::BODY), col, (edge.len - (x - tl.x)).max(20.0));
         let size = galley.size();
         let end = x + size.x;
         painter.galley(pos2(x, tl.y - 16.0), galley, col);
@@ -150,7 +150,7 @@ pub fn draw(app: &FigApp, painter: &Painter, t: &Tokens, doc: &Document, id: Nod
         let height = (p01 - p00).length();
         if edge.len > 120.0 && height > 60.0 {
             let center = at(n.width / 2.0, n.height / 2.0);
-            painter.text(center, Align2::CENTER_CENTER, tr("Contents hidden"), regular(11.0), t.text_tertiary);
+            painter.text(center, Align2::CENTER_CENTER, tr("Contents hidden"), regular(text_size::BODY), t.text_tertiary);
         }
     }
     let rot = Rot2::from_angle(edge.angle);
@@ -169,7 +169,7 @@ pub fn rename_field(app: &mut FigApp, ui: &mut egui::Ui) {
         return;
     };
     let area = Rect::from_points(&quad);
-    let font = regular(11.0);
+    let font = regular(text_size::BODY);
     let text_w = ui.painter().layout_no_wrap(name.clone(), font.clone(), Color32::WHITE).size().x;
     let rect = Rect::from_min_size(pos2(area.min.x, area.max.y - 16.0), vec2((text_w + 24.0).max(area.width()).clamp(80.0, 480.0), 16.0));
     let (done, open) = crate::widgets::rename_field(ui, egui::Id::unique(("frame_label_rename", r.id)), &name, rect, font, r.start);

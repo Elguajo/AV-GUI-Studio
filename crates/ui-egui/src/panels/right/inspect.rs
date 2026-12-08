@@ -3,6 +3,7 @@ use super::{
     Align2, Color32, CornerRadius, Document, ExportFormat, ExportSetting, FigApp, Icon, Id, NodeId, PAD, Paint, Rect, Sense, Stroke, Tip, Tokens, Ui,
     a11y, icons, pos2, regular, semibold, tr, trf, vec2, widgets,
 };
+use crate::theme::{radius, space, text_size};
 
 /// One group of inspected properties: label, value (with a swatch for colours) and the style or
 /// variable it comes from. Clicking a row copies its value.
@@ -12,11 +13,11 @@ pub(crate) fn inspect_section(app: &mut FigApp, ui: &mut Ui, s: &figcraft_engine
     let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
     let rtl = widgets::rtl(ui);
     let align = if rtl { Align2::RIGHT_CENTER } else { Align2::LEFT_CENTER };
-    ui.painter().text(pos2(widgets::flip_x(rtl, hr, hr.min.x + PAD), hr.center().y), align, tr(s.title), semibold(11.0), t.text);
+    ui.painter().text(pos2(widgets::flip_x(rtl, hr, hr.min.x + PAD), hr.center().y), align, tr(s.title), semibold(text_size::BODY), t.text);
     for p in &s.rows {
         prop_row(app, ui, p);
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// An inspected property row: label, value (with a swatch for colours) and the style or variable
@@ -26,7 +27,7 @@ pub(crate) fn prop_row(app: &mut FigApp, ui: &mut Ui, p: &figcraft_engine::devin
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
     let resp = resp.tip(trf("Copy {value}", &[("value", &p.value)]));
     if resp.hovered() {
-        ui.painter().rect_filled(r.shrink2(vec2(8.0, 0.0)), CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(r.shrink2(vec2(8.0, 0.0)), CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let painter = ui.painter();
     // The engine's property labels ("Width") are keys of their own.
@@ -36,16 +37,16 @@ pub(crate) fn prop_row(app: &mut FigApp, ui: &mut Ui, p: &figcraft_engine::devin
         pos2(r.min.x + PAD, r.center().y),
         Align2::LEFT_CENTER,
         widgets::elide(ui, label, 96.0 - PAD - 6.0),
-        regular(11.0),
+        regular(text_size::BODY),
         t.text_secondary,
     );
     // The style or variable, right-aligned as a chip.
     let mut right = r.max.x - widgets::PAD_RIGHT;
     if let Some(token) = &p.token {
-        let galley = painter.layout_no_wrap(token.clone(), regular(10.0), t.text_secondary);
+        let galley = painter.layout_no_wrap(token.clone(), regular(text_size::SMALL), t.text_secondary);
         let chip =
             Rect::from_min_max(pos2((right - galley.size().x - 12.0).max(r.min.x + 196.0), r.center().y - 9.0), pos2(right, r.center().y + 9.0));
-        painter.rect_filled(chip, CornerRadius::same(4), t.field);
+        painter.rect_filled(chip, CornerRadius::same(radius::MEDIUM), t.field);
         painter.with_clip_rect(chip.shrink2(vec2(6.0, 0.0))).galley(
             pos2(chip.min.x + 6.0, chip.center().y - galley.size().y / 2.0),
             galley,
@@ -60,7 +61,7 @@ pub(crate) fn prop_row(app: &mut FigApp, ui: &mut Ui, p: &figcraft_engine::devin
         x += 18.0;
     }
     let value_r = Rect::from_min_max(pos2(x, r.min.y), pos2(right.max(x + 10.0), r.max.y));
-    painter.with_clip_rect(value_r).text(pos2(x, r.center().y), Align2::LEFT_CENTER, &p.value, regular(11.0), t.text);
+    painter.with_clip_rect(value_r).text(pos2(x, r.center().y), Align2::LEFT_CENTER, &p.value, regular(text_size::BODY), t.text);
     if resp.clicked() {
         app.clipboard_set_text(&p.value);
         app.toast(trf("Copied {value}", &[("value", &label.to_lowercase())]));
@@ -107,7 +108,7 @@ fn inspect_assets(app: &mut FigApp, ui: &mut Ui, doc: &Document, assets: &[figcr
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ASSET_ROW_H), Sense::click());
         let resp = resp.tip(trf("Export {name}", &[("name", &a.name)]));
         if resp.hovered() {
-            ui.painter().rect_filled(r.shrink2(vec2(8.0, 1.0)), CornerRadius::same(6), t.hover);
+            ui.painter().rect_filled(r.shrink2(vec2(8.0, 1.0)), CornerRadius::same(radius::MEDIUM), t.hover);
             icons::paint(
                 ui.painter(),
                 Rect::from_center_size(pos2(r.max.x - widgets::PAD_RIGHT - 6.0, r.center().y), vec2(12.0, 12.0)),
@@ -118,7 +119,7 @@ fn inspect_assets(app: &mut FigApp, ui: &mut Ui, doc: &Document, assets: &[figcr
         // The preview, as exporting it paints it (a slice shows the page under it). Rows scrolled
         // out of view draw nothing, so they don't pay for a thumbnail either.
         let thumb = Rect::from_min_size(pos2(r.min.x + PAD, r.center().y - ASSET_THUMB / 2.0), vec2(ASSET_THUMB, ASSET_THUMB));
-        ui.painter().rect_filled(thumb, CornerRadius::same(4), t.field);
+        ui.painter().rect_filled(thumb, CornerRadius::same(radius::MEDIUM), t.field);
         let tex = if ui.is_rect_visible(r) {
             state.thumbs.entry(a.id).or_insert_with(|| crate::assets_panel::thumbnail(ui.ctx(), doc, a.id, px)).clone()
         } else {
@@ -132,12 +133,12 @@ fn inspect_assets(app: &mut FigApp, ui: &mut Ui, doc: &Document, assets: &[figcr
             let img = Rect::from_center_size(thumb.center(), size * k);
             ui.painter().with_clip_rect(inner).image(tex.id(), img, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
         }
-        ui.painter().rect_stroke(thumb, CornerRadius::same(4), Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(thumb, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
         // The name, and the format to export it as (its first export setting's, until chosen).
         let x = thumb.max.x + 10.0;
         let name_r = Rect::from_min_max(pos2(x, r.min.y + 5.0), pos2(r.max.x - widgets::PAD_RIGHT, r.min.y + 27.0));
         let name = widgets::elide(ui, &a.name, name_r.width());
-        ui.painter().with_clip_rect(name_r).text(pos2(name_r.min.x, name_r.center().y), Align2::LEFT_CENTER, &name, regular(11.0), t.text);
+        ui.painter().with_clip_rect(name_r).text(pos2(name_r.min.x, name_r.center().y), Align2::LEFT_CENTER, &name, regular(text_size::BODY), t.text);
         let idx = state
             .formats
             .get(&a.id)
@@ -149,12 +150,12 @@ fn inspect_assets(app: &mut FigApp, ui: &mut Ui, doc: &Document, assets: &[figcr
         let btn_resp = ui.interact(btn, Id::unique(("inspect_asset_format", a.id)), Sense::click());
         a11y::combo(&btn_resp, tr("Format"), fmt.label(), a11y::menu_open(&btn_resp));
         if btn_resp.hovered() {
-            ui.painter().rect_filled(btn, CornerRadius::same(5), t.field);
-            ui.painter().rect_stroke(btn, CornerRadius::same(5), Stroke::new(1.0, t.field_hover_border), egui::StrokeKind::Inside);
+            ui.painter().rect_filled(btn, CornerRadius::same(radius::MEDIUM), t.field);
+            ui.painter().rect_stroke(btn, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.field_hover_border), egui::StrokeKind::Inside);
         } else {
-            ui.painter().rect_filled(btn, CornerRadius::same(5), t.field);
+            ui.painter().rect_filled(btn, CornerRadius::same(radius::MEDIUM), t.field);
         }
-        ui.painter().text(pos2(btn.min.x + 8.0, btn.center().y), Align2::LEFT_CENTER, fmt.label(), regular(11.0), t.text);
+        ui.painter().text(pos2(btn.min.x + 8.0, btn.center().y), Align2::LEFT_CENTER, fmt.label(), regular(text_size::BODY), t.text);
         icons::paint(ui.painter(), Rect::from_center_size(pos2(btn.max.x - 9.0, btn.center().y), vec2(10.0, 10.0)), Icon::Chevron, t.icon_secondary);
         menu_popup(&btn_resp).show(|ui| {
             for (i, f) in ExportFormat::ALL.iter().enumerate() {
@@ -177,7 +178,7 @@ fn inspect_assets(app: &mut FigApp, ui: &mut Ui, doc: &Document, assets: &[figcr
     } else if let Some((id, setting, file)) = export_one {
         crate::export_panel::save_one(app, &[id], &setting, &file);
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// The Inspect tab (Dev Mode): the handoff status, annotations, properties, assets and code of
@@ -199,7 +200,7 @@ pub(super) fn inspect(app: &mut FigApp, ui: &mut Ui) {
     };
     // The layer's name on one line: a long one ends with an ellipsis and shows in full on hover (#1650).
     let name = doc.node(first).map(|n| n.name.replace(['\r', '\n'], " ")).unwrap_or_default();
-    let shown = widgets::elide_font(ui, &name, ui.available_width() - PAD - widgets::PAD_RIGHT, semibold(11.0));
+    let shown = widgets::elide_font(ui, &name, ui.available_width() - PAD - widgets::PAD_RIGHT, semibold(text_size::BODY));
     let (_, header) = widgets::section_header_resp(ui, &shown, &[], false);
     if shown != name {
         header.on_hover_text(name);
@@ -264,13 +265,13 @@ pub(super) fn inspect(app: &mut FigApp, ui: &mut Ui) {
     let code = if rem { figcraft_engine::codegen::px_to_rem(&code, 16.0) } else { code };
     egui::Frame::NONE
         .fill(t.field)
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::same(10))
-        .outer_margin(egui::Margin::symmetric(16, 0))
+        .corner_radius(CornerRadius::same(radius::MEDIUM))
+        .inner_margin(crate::theme::margin(space::M))
+        .outer_margin(crate::theme::margin_xy(space::XL, 0.0))
         .show(ui, |ui| {
             ui.label(egui::RichText::new(&code).monospace().color(t.text));
         });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     let mut copy_clicked = copy;
     row(ui, 32.0, |ui| {
         copy_clicked |= ui.button(trf("Copy {value}", &[("value", &lang.label())])).clicked();

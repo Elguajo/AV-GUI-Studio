@@ -16,7 +16,7 @@ use crate::FigApp;
 use crate::a11y::Tip;
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets::{self, BindEvent, Edit, Empty, FieldEdit, Lead};
 
 /// What picking a variable does.
@@ -157,7 +157,7 @@ pub fn variable_row(ui: &mut Ui, vars: &Variables, v: &Variable, width: f32) -> 
     let t = Tokens::get(ui.ctx());
     let (r, resp) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click());
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
     }
     let value = vars.resolve(&v.id, &std::collections::BTreeMap::new());
     let lead = Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(14.0, 14.0));
@@ -167,9 +167,9 @@ pub fn variable_row(ui: &mut Ui, vars: &Variables, v: &Variable, width: f32) -> 
     }
     let name_r = Rect::from_min_max(pos2(r.min.x + 26.0, r.min.y), pos2(r.max.x - 6.0, r.max.y));
     if let Some(val) = value.filter(|v| !matches!(v, VariableValue::Color(_))) {
-        ui.painter().text(pos2(r.max.x - 6.0, r.center().y), Align2::RIGHT_CENTER, val.display(), regular(11.0), t.menu_dim);
+        ui.painter().text(pos2(r.max.x - 6.0, r.center().y), Align2::RIGHT_CENTER, val.display(), regular(text_size::BODY), t.menu_dim);
     }
-    ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, &v.name, regular(11.0), t.menu_text);
+    ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, &v.name, regular(text_size::BODY), t.menu_text);
     resp.clicked()
 }
 
@@ -180,7 +180,7 @@ pub fn group_caption(ui: &mut Ui, lib: Option<&PublishedLibrary>, coll: &Collect
         Some(l) => format!("{} · {}", l.manifest.name, coll.name),
         None => coll.name.clone(),
     };
-    ui.label(egui::RichText::new(text).font(regular(10.0)).color(t.menu_dim));
+    ui.label(egui::RichText::new(text).font(regular(text_size::SMALL)).color(t.menu_dim));
 }
 
 /// Open the picker for `field` of `ids` at `at`.
@@ -371,7 +371,7 @@ pub fn variable_button(ui: &mut Ui, rect: Rect, id: Id) -> bool {
     let b = Rect::from_center_size(pos2(rect.max.x - 11.0, rect.center().y), vec2(18.0, 18.0));
     let resp = ui.interact(b, id, Sense::click()).tip(tr("Apply variable"));
     if resp.hovered() {
-        ui.painter().rect_filled(b, CornerRadius::same(4), t.hover);
+        ui.painter().rect_filled(b, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), b.shrink(3.0), Icon::Variable, t.icon_secondary);
     resp.clicked()
@@ -443,18 +443,18 @@ pub fn picker(app: &mut FigApp, ctx: &egui::Context) {
         // The whole screen's height, not last frame's, so the list grows back after a search (#2043);
         // egui keeps the area on the screen.
         ui.set_max_height(crate::popover::max_height(ctx.content_rect()));
-        egui::Frame::NONE.fill(t.menu).corner_radius(CornerRadius::same(10)).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+        egui::Frame::NONE.fill(t.menu).corner_radius(CornerRadius::same(radius::LARGE)).inner_margin(crate::theme::margin(space::M)).show(ui, |ui| {
             ui.set_width(240.0);
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(tr("Variables")).font(semibold(11.0)).color(t.menu_text));
+                ui.label(egui::RichText::new(tr("Variables")).font(semibold(text_size::BODY)).color(t.menu_text));
             });
-            ui.add_space(4.0);
-            let r = ui.add(egui::TextEdit::singleline(&mut query).hint_text(tr("Search")).font(regular(11.0)).desired_width(224.0));
+            ui.add_space(space::XS);
+            let r = ui.add(egui::TextEdit::singleline(&mut query).hint_text(tr("Search")).font(regular(text_size::BODY)).desired_width(224.0));
             crate::widgets::select_all_on_focus(ui, &r, &query);
             if !r.has_focus() && !crate::a11y::field_focused(ui.ctx()) {
                 r.request_focus();
             }
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             egui::ScrollArea::vertical().max_height(280.0).show(ui, |ui| {
                 for (lib, c, vars) in &groups {
                     group_caption(ui, *lib, c);
@@ -484,14 +484,14 @@ pub fn picker(app: &mut FigApp, ctx: &egui::Context) {
                     None => (tr("No variables fit here."), tr("No variables yet. Create them in Local variables.")),
                 };
                 let msg = if groups_any_kind(&doc, &libs, p.kind) { fit } else { none };
-                ui.label(egui::RichText::new(msg).font(regular(11.0)).color(t.menu_dim));
+                ui.label(egui::RichText::new(msg).font(regular(text_size::BODY)).color(t.menu_dim));
             }
         });
     });
     let rect = area.response.rect;
     ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, Id::unique("variable_picker_border"))).rect_stroke(
         rect,
-        CornerRadius::same(10),
+        CornerRadius::same(radius::LARGE),
         Stroke::new(1.0, Color32::from_black_alpha(40)),
         egui::StrokeKind::Inside,
     );

@@ -12,7 +12,7 @@ use crate::FigApp;
 use crate::a11y;
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, regular};
+use crate::theme::{Tokens, radius, regular, text_size};
 use crate::toolbar::tool_cell;
 
 /// The picker's key while it is open (`app.ui.tool_flyout`).
@@ -83,8 +83,14 @@ fn picker(app: &mut FigApp, ui: &mut Ui, anchor: Rect, bottom: f32, t: &Tokens) 
         let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
         a11y::container_bounds(ui, rect);
         let p = ui.painter();
-        p.rect_filled(rect, CornerRadius::same(13), t.menu);
-        p.text(pos2(rect.min.x + PAD + 2.0, rect.min.y + PAD + 8.0), Align2::LEFT_CENTER, tr("Templates"), crate::theme::semibold(12.0), t.menu_text);
+        p.rect_filled(rect, CornerRadius::same(radius::LARGE), t.menu);
+        p.text(
+            pos2(rect.min.x + PAD + 2.0, rect.min.y + PAD + 8.0),
+            Align2::LEFT_CENTER,
+            tr("Templates"),
+            crate::theme::semibold(text_size::MEDIUM),
+            t.menu_text,
+        );
         for i in 0..count {
             let (col, row) = (i % COLUMNS, i / COLUMNS);
             let at = pos2(rect.min.x + PAD + col as f32 * (CARD.x + GAP), rect.min.y + PAD + TITLE_H + row as f32 * (CARD.y + GAP));
@@ -96,11 +102,11 @@ fn picker(app: &mut FigApp, ui: &mut Ui, anchor: Rect, bottom: f32, t: &Tokens) 
             a11y::own_focus(&resp);
             let p = ui.painter();
             if resp.hovered() || resp.has_focus() {
-                p.rect_filled(r, CornerRadius::same(8), t.menu_hover);
+                p.rect_filled(r, CornerRadius::same(radius::CARD), t.menu_hover);
             }
             let pic = Rect::from_min_size(r.min + vec2(4.0, 4.0), vec2(CARD.x - 8.0, PICTURE_H));
-            p.rect_filled(pic, CornerRadius::same(6), crate::theme::c32(figcraft_doc::BOARD_PAGE));
-            p.rect_stroke(pic, CornerRadius::same(6), Stroke::new(1.0, t.border), StrokeKind::Inside);
+            p.rect_filled(pic, CornerRadius::same(radius::MEDIUM), crate::theme::c32(figcraft_doc::BOARD_PAGE));
+            p.rect_stroke(pic, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), StrokeKind::Inside);
             match tpl.and_then(|tpl| pictures.0.get(tpl.id)).and_then(Option::as_ref) {
                 Some(tex) => {
                     let s = tex.size_vec2() / ctx.pixels_per_point();
@@ -120,7 +126,7 @@ fn picker(app: &mut FigApp, ui: &mut Ui, anchor: Rect, bottom: f32, t: &Tokens) 
                     egui::Color32::from_gray(90),
                 ),
             }
-            p.text(pos2(r.min.x + 6.0, pic.max.y + 13.0), Align2::LEFT_CENTER, label, regular(12.0), t.menu_text);
+            p.text(pos2(r.min.x + 6.0, pic.max.y + 13.0), Align2::LEFT_CENTER, label, regular(text_size::MEDIUM), t.menu_text);
             if resp.clicked() {
                 chosen = Some(i);
             }

@@ -13,7 +13,7 @@ use crate::FigApp;
 use crate::colorpicker::PickerTarget;
 use crate::dialogs::{floating, tab_strip, window};
 use crate::i18n::{tr, trf};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, regular, semibold, space, text_size};
 use crate::widgets::{self, FieldEdit, Lead};
 
 /// The parameters form of a plugin command, with the values entered so far.
@@ -291,7 +291,7 @@ fn manage_window(app: &mut FigApp, ctx: &Context) {
     window(tr("Plugins"), ctx).id(Id::unique("Plugins")).open(&mut open).show(ctx, |ui| {
         ui.set_width(MANAGE_W);
         tab_strip(ui, &t, &PluginsTab::ALL, PluginsTab::label, &mut tab);
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         asked = match tab {
             PluginsTab::Installed => installed_tab(app, ui, &t),
             PluginsTab::Browse => browse_tab(app, ui, &t),
@@ -332,12 +332,12 @@ fn installed_tab(app: &FigApp, ui: &mut Ui, t: &Tokens) -> Option<Manage> {
     }
     for (i, p) in plugins.iter().enumerate() {
         if i > 0 {
-            ui.add_space(8.0);
+            ui.add_space(space::M);
         }
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(ROW_TEXT_W);
-                ui.label(RichText::new(&p.manifest.name).font(semibold(12.0)).color(t.text));
+                ui.label(RichText::new(&p.manifest.name).font(semibold(text_size::MEDIUM)).color(t.text));
                 widgets::label(ui, &summary(p), t.text_secondary);
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
@@ -347,7 +347,7 @@ fn installed_tab(app: &FigApp, ui: &mut Ui, t: &Tokens) -> Option<Manage> {
             });
         });
     }
-    ui.add_space(12.0);
+    ui.add_space(space::L);
     if widgets::button(ui, tr("Import plugin from manifest…"), true, true).clicked() {
         asked = Some(Manage::Import);
     }
@@ -379,20 +379,20 @@ fn browse_tab(app: &mut FigApp, ui: &mut Ui, t: &Tokens) -> Option<Manage> {
         }
     });
     if loading {
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         widgets::label(ui, tr("Fetching from the server…"), t.text_secondary);
         return asked;
     }
     let Some(listing) = app.session.plugins.directory.as_ref() else {
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         widgets::label(ui, tr("Enter the address of a figcraft-server and press Browse to see the plugins it offers."), t.text_secondary);
         return asked;
     };
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     if let Some(q) = widgets::text_field(ui, Id::unique("plugin_directory_query"), &app.ui.plugins_manage.query, MANAGE_W, tr("Search plugins")) {
         app.ui.plugins_manage.query = q;
     }
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     let q = app.ui.plugins_manage.query.trim().to_lowercase();
     let shown: Vec<&PluginEntry> = listing
         .entries
@@ -407,15 +407,15 @@ fn browse_tab(app: &mut FigApp, ui: &mut Ui, t: &Tokens) -> Option<Manage> {
     egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
         for (i, e) in shown.iter().enumerate() {
             if i > 0 {
-                ui.add_space(10.0);
+                ui.add_space(space::M);
             }
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
                     ui.set_width(ROW_TEXT_W);
-                    ui.label(RichText::new(&e.name).font(semibold(12.0)).color(t.text));
+                    ui.label(RichText::new(&e.name).font(semibold(text_size::MEDIUM)).color(t.text));
                     widgets::label(ui, &entry_summary(e), t.text_secondary);
                     if !e.description.is_empty() {
-                        ui.add(egui::Label::new(RichText::new(&e.description).font(regular(11.0)).color(t.text)).wrap());
+                        ui.add(egui::Label::new(RichText::new(&e.description).font(regular(text_size::BODY)).color(t.text)).wrap());
                     }
                 });
                 let (label, primary, ask): (&str, bool, fn(String) -> Manage) = match installed_version(&app.session, &e.id) {
@@ -472,10 +472,10 @@ fn confirm_window(app: &mut FigApp, ctx: &Context, t: &Tokens) {
     let (mut open, mut install, mut cancel) = (true, false, false);
     window(title, ctx).id(Id::unique("plugin_install_confirm")).open(&mut open).show(ctx, |ui| {
         ui.set_width(340.0);
-        ui.label(RichText::new(format!("{} {}", e.name, e.version)).font(semibold(13.0)).color(t.text));
+        ui.label(RichText::new(format!("{} {}", e.name, e.version)).font(semibold(text_size::LARGE)).color(t.text));
         widgets::label(ui, &trf("From {server}", &[("server", &server)]), t.text_secondary);
-        ui.add_space(10.0);
-        ui.label(RichText::new(tr("It asks permission to:")).font(semibold(11.0)).color(t.text));
+        ui.add_space(space::M);
+        ui.label(RichText::new(tr("It asks permission to:")).font(semibold(text_size::BODY)).color(t.text));
         let mut asks = vec![if e.access == "write" { tr("read and edit the document") } else { tr("read the document") }.to_string()];
         asks.push(if e.commands.is_empty() {
             tr("call any command its access allows").to_string()
@@ -492,17 +492,17 @@ fn confirm_window(app: &mut FigApp, ctx: &Context, t: &Tokens) {
             asks.push(tr("offer files to save if it asks to (you choose where each one goes)").to_string());
         }
         for a in asks {
-            ui.add(egui::Label::new(RichText::new(format!("•  {a}")).font(regular(11.0)).color(t.text)).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("•  {a}")).font(regular(text_size::BODY)).color(t.text)).wrap());
         }
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         widgets::label(
             ui,
             tr("Plugins run in AV GUI Studio's sandbox, without files, network or clock. Install only plugins you trust."),
             t.text_secondary,
         );
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         widgets::label(ui, &trf("SHA-256: {sha}…", &[("sha", &e.sha256.get(..16).unwrap_or_default())]), t.text_secondary);
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.horizontal(|ui| {
             if installing {
                 widgets::label(ui, tr("Installing…"), t.text_secondary);
@@ -588,7 +588,7 @@ fn form_window(app: &mut FigApp, ctx: &Context) {
                 Used::Pick(control) => pick = Some(control),
             }
         }
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         ui.horizontal(|ui| {
             submit = widgets::button(ui, tr("Run"), true, true).clicked();
             cancel = widgets::button(ui, tr("Cancel"), false, true).clicked();
@@ -616,7 +616,7 @@ fn controls(ui: &mut Ui, salt: &str, params: &[Param], values: &Map<String, Valu
             // Checkboxes and buttons carry their own label; a list's sits by its first item.
             let caption = if matches!(p.kind, ParamKind::Boolean | ParamKind::Button | ParamKind::Note | ParamKind::Image) { "" } else { p.title() };
             // Unwrapped: the column is as wide as its widest caption ("Palette" wrapped otherwise).
-            let caption = egui::Label::new(RichText::new(caption).font(regular(11.0)).color(t.text_secondary)).extend();
+            let caption = egui::Label::new(RichText::new(caption).font(regular(text_size::BODY)).color(t.text_secondary)).extend();
             if p.kind == ParamKind::List {
                 ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| ui.add(caption));
             } else {
@@ -626,7 +626,7 @@ fn controls(ui: &mut Ui, salt: &str, params: &[Param], values: &Map<String, Valu
                 ParamKind::Note => {
                     ui.vertical(|ui| {
                         ui.set_max_width(FIELD_W);
-                        ui.add(egui::Label::new(RichText::new(&p.label).font(regular(11.0)).color(t.text)).wrap());
+                        ui.add(egui::Label::new(RichText::new(&p.label).font(regular(text_size::BODY)).color(t.text)).wrap());
                     });
                     None
                 }
@@ -678,7 +678,7 @@ fn image(ui: &mut Ui, p: &Param, t: &Tokens) {
     };
     let Some(tex) = tex else {
         let text: &str = if p.label.is_empty() { tr("Image") } else { &p.label };
-        ui.label(RichText::new(text).font(regular(11.0)).color(t.text_secondary));
+        ui.label(RichText::new(text).font(regular(text_size::BODY)).color(t.text_secondary));
         return;
     };
     let size = tex.size_vec2();
@@ -718,7 +718,7 @@ fn field(ui: &mut Ui, id: Id, p: &Param, current: &Value) -> Option<Used> {
             let shown = ui.data(|d| d.get_temp::<f64>(live)).or(current.as_f64());
             let (slid, typed) = ui
                 .horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
+                    ui.spacing_mut().item_spacing.x = space::S;
                     let slid = widgets::slider(ui, id.with("slider"), min..=max, None, shown, FIELD_W - SLIDER_VALUE_W - 6.0, name);
                     (slid, widgets::number_field(ui, id, Lead::Named(name), shown, "", SLIDER_VALUE_W, (max - min) / 100.0))
                 })

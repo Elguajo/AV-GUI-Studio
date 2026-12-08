@@ -1,4 +1,5 @@
 use super::{BlendMode, Color32, CornerRadius, FIELD_H, FigApp, Id, NodeId, PAD, Rect, Sense, Tokens, Ui, a11y, json, pos2, regular, tr, vec2};
+use crate::theme::{radius, text_size};
 
 /// The smallest width a popup menu is measured in (see [`menu_popup`]).
 const MENU_MIN_W: f32 = 48.0;
@@ -100,9 +101,9 @@ fn lit_row(
     lit: bool,
 ) -> egui::Response {
     let t = Tokens::get(ui.ctx());
-    let text = ui.painter().layout_no_wrap(label.to_owned(), regular(11.5), Color32::PLACEHOLDER);
-    let keys =
-        (!shortcut.is_empty()).then(|| ui.painter().layout_no_wrap(crate::toolbar::pretty_shortcut(shortcut), regular(11.0), Color32::PLACEHOLDER));
+    let text = ui.painter().layout_no_wrap(label.to_owned(), regular(text_size::MEDIUM), Color32::PLACEHOLDER);
+    let keys = (!shortcut.is_empty())
+        .then(|| ui.painter().layout_no_wrap(crate::toolbar::pretty_shortcut(shortcut), regular(text_size::BODY), Color32::PLACEHOLDER));
     let trail = keys.as_ref().map_or(0.0, |k| k.size().x + MENU_PAD).max(art_w);
     let w = ui.available_width().max(menu_row_width(lead + text.size().x, trail).ceil());
     let (r, resp) = ui.allocate_exact_size(vec2(w, 26.0), Sense::click());
@@ -111,7 +112,7 @@ fn lit_row(
     a11y::own_focus(&resp);
     let hovered = lit || resp.hovered() || resp.has_focus();
     if hovered {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
     }
     // These menus sit on the theme's popup fill (white in the light theme), not on the dark
     // `t.menu` of the menu bar: the theme's text, white only on the green highlight (#972).
@@ -198,7 +199,7 @@ const CHECK_COL: f32 = 14.0;
 pub fn menu_icon_item(ui: &mut Ui, icon: Option<crate::icons::Icon>, on: Option<bool>, label: &str, shortcut: &str) -> bool {
     let paint = |p: &egui::Painter, r: Rect, col: Color32| {
         if on == Some(true) {
-            let mark = p.layout_no_wrap("✓".to_owned(), regular(11.5), col);
+            let mark = p.layout_no_wrap("✓".to_owned(), regular(text_size::MEDIUM), col);
             p.galley(pos2(r.min.x + MENU_PAD, r.center().y - mark.size().y / 2.0), mark, col);
         }
         if let Some(icon) = icon {

@@ -25,7 +25,7 @@ use crate::FigApp;
 use crate::a11y::Tip;
 use crate::i18n::{tr, tr_noop, trf, trn};
 use crate::icons::{self, Icon};
-use crate::theme::{COMPONENT, Tokens, regular, semibold};
+use crate::theme::{COMPONENT, Tokens, radius, regular, semibold, space, text_size};
 
 const TILE_LABEL: f32 = 22.0;
 const TILE_GAP: f32 = 8.0;
@@ -322,7 +322,7 @@ fn search_row(app: &mut FigApp, ui: &mut Ui, w: f32) -> String {
     let br = Rect::from_center_size(pos2(fr.max.x - 26.0, field.center().y), vec2(24.0, 24.0));
     let bresp = ui.interact(br, Id::unique("asset_libraries_btn"), Sense::click()).tip(tr("Libraries"));
     if bresp.hovered() {
-        ui.painter().rect_filled(br, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(br, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), br.shrink(4.0), Icon::Library, t.icon);
     if bresp.clicked() {
@@ -336,10 +336,10 @@ fn updates_banner(app: &mut FigApp, ui: &mut Ui, w: f32, count: usize) {
     let t = Tokens::get(ui.ctx());
     let (row, _) = ui.allocate_exact_size(vec2(w, 44.0), Sense::hover());
     let r = Rect::from_min_max(pos2(row.min.x + 12.0, row.min.y + 4.0), pos2(row.max.x - 12.0, row.max.y - 4.0));
-    ui.painter().rect_filled(r, CornerRadius::same(6), t.selected_row);
+    ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.selected_row);
     let what = trn("{n} components and styles have newer versions", count, &[]);
     ui.interact(r, Id::unique("asset_updates"), Sense::hover()).on_hover_text(what);
-    ui.painter().text(pos2(r.min.x + 10.0, r.center().y), Align2::LEFT_CENTER, tr("Library updates available"), semibold(11.0), t.text);
+    ui.painter().text(pos2(r.min.x + 10.0, r.center().y), Align2::LEFT_CENTER, tr("Library updates available"), semibold(text_size::BODY), t.text);
     let mut child =
         ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(r.max.x - 70.0, r.min.y + 6.0), pos2(r.max.x - 6.0, r.max.y))));
     if crate::widgets::button(&mut child, tr("Update"), true, true).clicked()
@@ -356,7 +356,7 @@ fn updates_banner(app: &mut FigApp, ui: &mut Ui, w: f32, count: usize) {
 fn title(ui: &mut Ui, w: f32, text: &str) {
     let t = Tokens::get(ui.ctx());
     let (hr, _) = ui.allocate_exact_size(vec2(w, 32.0), Sense::hover());
-    ui.painter().text(pos2(hr.min.x + PAD, hr.center().y), Align2::LEFT_CENTER, text, semibold(11.0), t.text);
+    ui.painter().text(pos2(hr.min.x + PAD, hr.center().y), Align2::LEFT_CENTER, text, semibold(text_size::BODY), t.text);
 }
 
 /// A library's (or, with `folder`, a folder's) title row with its open/closed chevron; returns
@@ -366,7 +366,7 @@ fn fold_title(ui: &mut Ui, w: f32, name: &str, open: bool, folder: bool) -> bool
     let (hr, resp) = ui.allocate_exact_size(vec2(w, if folder { 26.0 } else { 32.0 }), Sense::click());
     let chevron = Rect::from_center_size(pos2(hr.min.x + PAD + 5.0, hr.center().y), vec2(12.0, 12.0));
     icons::paint(ui.painter(), chevron, if open { Icon::Chevron } else { Icon::ChevronRight }, t.icon_secondary);
-    let (font, col) = if folder { (regular(11.0), t.text_secondary) } else { (semibold(11.0), t.text) };
+    let (font, col) = if folder { (regular(text_size::BODY), t.text_secondary) } else { (semibold(text_size::BODY), t.text) };
     crate::bidi::paint_name(ui.painter(), pos2(chevron.max.x + 6.0, hr.center().y), name, font, col, hr.max.x - chevron.max.x - 6.0 - PAD);
     let tip = match (folder, open) {
         (false, true) => tr("Library: click to collapse"),
@@ -408,7 +408,7 @@ fn folders(
 fn hint(ui: &mut Ui, text: &str) {
     let t = Tokens::get(ui.ctx());
     let w = ui.available_width();
-    let galley = ui.painter().layout(text.to_string(), regular(11.0), t.text_secondary, (w - PAD * 2.0).max(40.0));
+    let galley = ui.painter().layout(text.to_string(), regular(text_size::BODY), t.text_secondary, (w - PAD * 2.0).max(40.0));
     let (r, _) = ui.allocate_exact_size(vec2(w, galley.size().y + 12.0), Sense::hover());
     ui.painter().galley(pos2(r.min.x + PAD, r.min.y + 2.0), galley, t.text_secondary);
 }
@@ -437,9 +437,9 @@ fn tiles(ui: &mut Ui, w: f32, src: &Source, list: &[Tile], thumbs: &Thumbs, want
                 Id::unique(("asset", src, item.id.0)),
                 Sense::click_and_drag(),
             );
-            ui.painter().rect_filled(r, CornerRadius::same(6), t.field);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.field);
             if resp.hovered() {
-                ui.painter().rect_stroke(r, CornerRadius::same(6), Stroke::new(1.0, COMPONENT), egui::StrokeKind::Inside);
+                ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, COMPONENT), egui::StrokeKind::Inside);
             }
             match thumbs.map.get(&(src.clone(), item.id)).and_then(Option::as_ref) {
                 Some(tex) => {
@@ -465,7 +465,7 @@ fn tiles(ui: &mut Ui, w: f32, src: &Source, list: &[Tile], thumbs: &Thumbs, want
                 icons::paint(ui.painter(), badge, Icon::EyeOff, t.icon_secondary);
             }
             let name_colour = if own_hidden { t.text_secondary } else { t.text };
-            crate::bidi::paint_name(ui.painter(), pos2(x, label.center().y), &item.label, regular(11.0), name_colour, tile);
+            crate::bidi::paint_name(ui.painter(), pos2(x, label.center().y), &item.label, regular(text_size::BODY), name_colour, tile);
             if *src == Source::Local {
                 crate::right::context_popup(&resp).show(|ui| {
                     if crate::right::menu_check(ui, item.hidden, tr("Hide when publishing"), "") {
@@ -494,7 +494,7 @@ fn style_rows(ui: &mut Ui, w: f32, src: &Source, list: &[StyleRow], act: &mut Op
     for s in list {
         let (r, resp) = ui.allocate_exact_size(vec2(w, 28.0), Sense::click());
         if resp.hovered() {
-            ui.painter().rect_filled(r.shrink2(vec2(8.0, 1.0)), CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r.shrink2(vec2(8.0, 1.0)), CornerRadius::same(radius::MEDIUM), t.hover);
         }
         let icon_rect = Rect::from_center_size(pos2(r.min.x + 22.0, r.center().y), vec2(14.0, 14.0));
         let icon = match &s.kind {
@@ -511,7 +511,7 @@ fn style_rows(ui: &mut Ui, w: f32, src: &Source, list: &[StyleRow], act: &mut Op
         if let Some(i) = icon {
             icons::paint(ui.painter(), icon_rect, i, t.icon_secondary);
         }
-        crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 40.0, r.center().y), &s.name, regular(11.0), t.text, w - 40.0 - PAD);
+        crate::bidi::paint_name(ui.painter(), pos2(r.min.x + 40.0, r.center().y), &s.name, regular(text_size::BODY), t.text, w - 40.0 - PAD);
         if resp.on_hover_text(trf("{name}\nClick to apply to the selection", &[("name", &s.name)])).clicked() {
             *act = Some(Act::Style(src.clone(), s.id.clone()));
         }
@@ -625,7 +625,7 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
         }
         folders(ui, w, &Source::Local, &listing.local, !q.is_empty(), &collapsed, &thumbs, &mut wanted, &mut act);
         crate::widgets::separator(ui);
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         title(ui, w, tr("Local styles"));
         if listing.local_styles.is_empty() {
             hint(ui, if q.is_empty() { tr("No styles yet.") } else { tr("No matching styles") });
@@ -633,7 +633,7 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
         style_rows(ui, w, &Source::Local, &listing.local_styles, &mut act);
         for sec in &listing.libraries {
             crate::widgets::separator(ui);
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             let open = !q.is_empty() || !collapsed.contains(&sec.id);
             if fold_title(ui, w, &sec.name, open, false) {
                 act = Some(Act::Toggle(sec.id.clone()));
@@ -779,8 +779,8 @@ fn ghost(ui: &Ui, p: Pos2, set: bool, tex: Option<egui::TextureHandle>) {
     let t = Tokens::get(ui.ctx());
     let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, Id::unique("asset_ghost")));
     let r = Rect::from_center_size(p, vec2(64.0, 64.0));
-    painter.rect_filled(r, CornerRadius::same(6), t.panel.gamma_multiply(0.9));
-    painter.rect_stroke(r, CornerRadius::same(6), Stroke::new(1.0, COMPONENT), egui::StrokeKind::Inside);
+    painter.rect_filled(r, CornerRadius::same(radius::MEDIUM), t.panel.gamma_multiply(0.9));
+    painter.rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, COMPONENT), egui::StrokeKind::Inside);
     match tex {
         Some(tex) => {
             let size = tex.size_vec2();
@@ -816,10 +816,10 @@ fn libraries_view(app: &mut FigApp, ui: &mut Ui) {
     let back = Rect::from_center_size(pos2(hr.min.x + 24.0, hr.center().y), vec2(24.0, 24.0));
     let bresp = ui.interact(back, Id::unique("asset_libraries_back"), Sense::click()).tip(tr("Back to assets"));
     if bresp.hovered() {
-        ui.painter().rect_filled(back, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(back, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(back), Icon::ChevronLeft, t.icon);
-    ui.painter().text(pos2(back.max.x + 6.0, hr.center().y), Align2::LEFT_CENTER, tr("Libraries"), semibold(12.0), t.text);
+    ui.painter().text(pos2(back.max.x + 6.0, hr.center().y), Align2::LEFT_CENTER, tr("Libraries"), semibold(text_size::MEDIUM), t.text);
     if bresp.clicked() {
         app.ui.libraries = false;
         return;
@@ -902,7 +902,7 @@ fn publish_form(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
             }
         }
     }
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     let description = form.description.clone().unwrap_or_else(|| m.map(|m| m.description.clone()).unwrap_or_default());
     ui.horizontal(|ui| {
         ui.add_space(PAD);
@@ -912,7 +912,7 @@ fn publish_form(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
             form.description = Some(d);
         }
     });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     let any = !include.is_empty();
     let (mut publish, mut to_server) = (false, false);
     ui.horizontal(|ui| {
@@ -928,7 +928,7 @@ fn publish_form(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
             publish = crate::widgets::button(ui, if m.is_some() { tr("Publish changes") } else { tr("Publish") }, true, any).clicked();
         }
     });
-    ui.add_space(12.0);
+    ui.add_space(space::L);
     match &server {
         Some(link) => usage(app, ui, w, link),
         None if app.session.live.can_host() => {
@@ -1010,7 +1010,7 @@ fn usage(app: &mut FigApp, ui: &mut Ui, w: f32, link: &str) {
     }
     match shown {
         Some(v) => usage_answer(ui, w, usage_id, &v),
-        None => ui.add_space(8.0),
+        None => ui.add_space(space::M),
     }
 }
 
@@ -1027,7 +1027,7 @@ pub(crate) fn usage_answer(ui: &mut Ui, w: f32, id: Id, v: &Value) {
         hint(ui, tr("This server doesn't count detached instances"));
     }
     let Some(kind) = usage_kind(ui, w, id, v) else {
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         return;
     };
     if let Some((i, d)) = period_totals(v, kind) {
@@ -1045,7 +1045,7 @@ pub(crate) fn usage_answer(ui: &mut Ui, w: f32, id: Id, v: &Value) {
     } else {
         asset_rows(ui, w, v, kind);
     }
-    ui.add_space(8.0);
+    ui.add_space(space::M);
 }
 
 fn files_n(n: u64) -> String {
@@ -1145,9 +1145,9 @@ fn usage_kind(ui: &mut Ui, w: f32, id: Id, v: &Value) -> Option<&'static str> {
 fn usage_row(ui: &mut Ui, w: f32, name: &str, counts: &str) {
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(w, 34.0), Sense::hover());
-    crate::bidi::paint_name(ui.painter(), pos2(r.min.x + PAD, r.min.y + 10.0), name, regular(11.0), t.text, w - PAD * 2.0);
-    let counts = crate::widgets::elide_font(ui, counts, w - PAD * 2.0, regular(10.0));
-    ui.painter().text(pos2(r.min.x + PAD, r.min.y + 25.0), Align2::LEFT_CENTER, counts, regular(10.0), t.text_secondary);
+    crate::bidi::paint_name(ui.painter(), pos2(r.min.x + PAD, r.min.y + 10.0), name, regular(text_size::BODY), t.text, w - PAD * 2.0);
+    let counts = crate::widgets::elide_font(ui, counts, w - PAD * 2.0, regular(text_size::SMALL));
+    ui.painter().text(pos2(r.min.x + PAD, r.min.y + 25.0), Align2::LEFT_CENTER, counts, regular(text_size::SMALL), t.text_secondary);
 }
 
 /// Draw the libraries enabled in this file with version/count/status, remove and swap
@@ -1188,8 +1188,8 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
             None => (tr("Not read yet").into(), t.text_secondary),
         };
         let text_w = w - PAD - if swappable { 72.0 } else { 44.0 };
-        let name = ui.painter().layout_no_wrap(l.name.clone(), semibold(11.0), t.text);
-        let line = ui.painter().layout(status.0, regular(10.0), status.1, text_w);
+        let name = ui.painter().layout_no_wrap(l.name.clone(), semibold(text_size::BODY), t.text);
+        let line = ui.painter().layout(status.0, regular(text_size::SMALL), status.1, text_w);
         let clip = Rect::from_min_size(pos2(r.min.x + PAD, r.min.y), vec2(text_w, r.height()));
         ui.painter().with_clip_rect(clip).galley(pos2(r.min.x + PAD, r.min.y + 6.0), name, t.text);
         ui.painter().with_clip_rect(clip).galley(pos2(r.min.x + PAD, r.min.y + 23.0), line, t.text_secondary);
@@ -1197,7 +1197,7 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
         let x = Rect::from_center_size(pos2(r.max.x - 24.0, r.center().y), vec2(24.0, 24.0));
         let xr = ui.interact(x, Id::unique(("asset_lib_remove", &l.id)), Sense::click()).tip(tr("Remove library from this file"));
         if xr.hovered() {
-            ui.painter().rect_filled(x, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(x, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(x), Icon::Close, t.icon);
         if xr.clicked() {
@@ -1209,7 +1209,7 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
                 .interact(sw, Id::unique(("asset_lib_swap", &l.id)), Sense::click())
                 .tip(tr("Swap library: use another library's assets of the same names"));
             if sr.hovered() {
-                ui.painter().rect_filled(sw, CornerRadius::same(5), t.hover);
+                ui.painter().rect_filled(sw, CornerRadius::same(radius::MEDIUM), t.hover);
             }
             icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(sw), Icon::Swap, t.icon);
             crate::right::menu_popup(&sr).show(|ui| {
@@ -1233,13 +1233,13 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
             }
         });
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     let mut add = false;
     ui.horizontal(|ui| {
         ui.add_space(PAD);
         add = crate::widgets::button(ui, tr("Add library file…"), false, true).clicked();
     });
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     let pasted = ui
         .horizontal(|ui| {
             ui.add_space(PAD);

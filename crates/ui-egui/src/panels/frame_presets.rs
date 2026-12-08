@@ -9,7 +9,7 @@ use crate::FigApp;
 use crate::a11y;
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets::{self, PAD};
 
 /// Whether `object.frameSelection` would frame `selection`: layers on a page, none of them a
@@ -38,7 +38,7 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
         }
         from_selection = resp.clicked();
     });
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     // The Frame tool stays when framing failed (its error is shown).
     if from_selection && app.run("object.frameSelection", json!({})).is_some() {
         app.run("tool.set", json!({"tool": "move"}));
@@ -58,7 +58,7 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
         let open: bool = ui.data(|d| d.get_temp(open_id)).unwrap_or(cat == "Phone");
         let (r, resp) = ui.allocate_exact_size(vec2(w, 32.0), Sense::click());
         if resp.hovered() {
-            ui.painter().rect_filled(r.shrink2(vec2(8.0, 2.0)), CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r.shrink2(vec2(8.0, 2.0)), CornerRadius::same(radius::MEDIUM), t.hover);
         }
         icons::paint(
             ui.painter(),
@@ -66,7 +66,7 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
             if open { Icon::Chevron } else { Icon::ChevronRight },
             t.icon_secondary,
         );
-        ui.painter().text(pos2(r.min.x + PAD + 16.0, r.center().y), Align2::LEFT_CENTER, tr(cat), semibold(11.0), t.text);
+        ui.painter().text(pos2(r.min.x + PAD + 16.0, r.center().y), Align2::LEFT_CENTER, tr(cat), semibold(text_size::BODY), t.text);
         if resp.clicked() {
             ui.data_mut(|d| d.insert_temp(open_id, !open));
         }
@@ -76,14 +76,14 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
         for (_, name, pw, ph) in figcraft_engine::cmd::create::FRAME_PRESETS.iter().filter(|(c, ..)| *c == cat) {
             let (r, resp) = ui.allocate_exact_size(vec2(w, 28.0), Sense::click());
             if resp.hovered() {
-                ui.painter().rect_filled(r.shrink2(vec2(8.0, 1.0)), CornerRadius::same(5), t.hover);
+                ui.painter().rect_filled(r.shrink2(vec2(8.0, 1.0)), CornerRadius::same(radius::MEDIUM), t.hover);
             }
-            ui.painter().text(pos2(r.min.x + PAD + 16.0, r.center().y), Align2::LEFT_CENTER, *name, regular(11.0), t.text);
+            ui.painter().text(pos2(r.min.x + PAD + 16.0, r.center().y), Align2::LEFT_CENTER, *name, regular(text_size::BODY), t.text);
             ui.painter().text(
                 pos2(r.max.x - PAD, r.center().y),
                 Align2::RIGHT_CENTER,
                 format!("{}×{}", crate::canvas::fmt(*pw), crate::canvas::fmt(*ph)),
-                regular(11.0),
+                regular(text_size::BODY),
                 t.text_secondary,
             );
             if resp.clicked() {

@@ -13,6 +13,7 @@ use serde_json::json;
 use crate::FigApp;
 use crate::i18n::{tr, trf};
 use crate::right::row;
+use crate::theme::space;
 use crate::widgets::{self, Lead};
 
 /// The section for a selection of one Extron layer; whether it drew anything.
@@ -35,7 +36,7 @@ pub(crate) fn section(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, sel: &
         ElementKind::Label | ElementKind::Shape => ids(app, ui, id, &info),
         ElementKind::State => {}
     }
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     true
 }
 

@@ -15,7 +15,7 @@ use crate::a11y::Tip;
 use crate::i18n::{tr, tr_noop};
 use crate::icons::{self, Icon};
 use crate::right::{block, common, menu_item, menu_popup, row};
-use crate::theme::{ACCENT, Tokens, regular};
+use crate::theme::{ACCENT, Tokens, radius, regular, space, text_size};
 use crate::widgets::{self, FIELD_H, FieldEdit, Lead};
 
 /// Most tracks listed in the panel (the rest are still laid out; edit them through commands).
@@ -290,9 +290,9 @@ fn add_slot(ui: &mut Ui, label: &str, tip: &str, width: f32) -> egui::Response {
     let (r, resp) = ui.allocate_exact_size(vec2(width, FIELD_H), Sense::click());
     let resp = resp.tip(tip);
     let border = if resp.hovered() { t.field_hover_border } else { t.border };
-    ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, border), StrokeKind::Inside);
+    ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, border), StrokeKind::Inside);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(10.0, 10.0)), Icon::Plus, t.icon_secondary);
-    ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::LEFT_CENTER, label, regular(11.0), t.text_secondary);
+    ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::LEFT_CENTER, label, regular(text_size::BODY), t.text_secondary);
     resp
 }
 
@@ -303,7 +303,7 @@ fn alignment(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], l: &AutoLayout) {
     let grid_mode = l.mode == LayoutMode::Grid;
     block(ui, 76.0, 6.0, |ui| {
         let (grid, _) = ui.allocate_exact_size(vec2(72.0, 64.0), Sense::hover());
-        ui.painter().rect_filled(grid, CornerRadius::same(5), t.field);
+        ui.painter().rect_filled(grid, CornerRadius::same(radius::MEDIUM), t.field);
         let horizontal = l.mode != LayoutMode::Vertical;
         let cur_main = match l.main_align {
             MainAlign::Min => 0,
@@ -330,7 +330,7 @@ fn alignment(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], l: &AutoLayout) {
                 if on {
                     ui.painter().rect_filled(
                         Rect::from_center_size(c, vec2(if horizontal { 4.0 } else { 12.0 }, if horizontal { 12.0 } else { 4.0 })),
-                        CornerRadius::same(1),
+                        CornerRadius::same(radius::SMALL),
                         ACCENT,
                     );
                 } else {
@@ -363,7 +363,7 @@ fn alignment(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], l: &AutoLayout) {
                     w,
                 );
                 app.field(ids, "columnGap", e, |v| json!(v.max(0.0)));
-                ui.add_space(8.0);
+                ui.add_space(space::M);
                 let e = crate::variable_ui::number_field(
                     app,
                     ui,
@@ -383,7 +383,7 @@ fn alignment(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], l: &AutoLayout) {
             let (shown, lead) = ((!auto).then_some(l.gap), Lead::Icon(gap_icon, tr("Gap between items")));
             let e = crate::variable_ui::number_field_or(app, ui, ids, "gap", Id::unique("al_gap"), shown, w, tr("Auto"), lead, "");
             app.field(ids, "gap", e, |v| json!(v));
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             let label = match l.main_align {
                 MainAlign::SpaceBetween => tr("Space between"),
                 MainAlign::SpaceAround => tr("Space around"),

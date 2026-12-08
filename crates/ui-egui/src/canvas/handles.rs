@@ -11,15 +11,15 @@ use figcraft_geom::Point;
 use serde_json::json;
 
 use crate::colorpicker::PickerTarget;
-use crate::theme::semibold;
+use crate::theme::{radius, semibold, text_size};
 use crate::{FigApp, RightTab};
 
 pub(crate) const PINK: Color32 = Color32::from_rgb(0xF2, 0x48, 0x8C);
 
 pub(crate) fn pink_label(painter: &egui::Painter, label: String, center: Pos2) {
-    let galley = painter.layout_no_wrap(label, semibold(10.0), Color32::WHITE);
+    let galley = painter.layout_no_wrap(label, semibold(text_size::SMALL), Color32::WHITE);
     let rect = Rect::from_center_size(center, galley.size() + vec2(8.0, 4.0));
-    painter.rect_filled(rect, CornerRadius::same(3), PINK);
+    painter.rect_filled(rect, CornerRadius::same(radius::SMALL), PINK);
     painter.galley(rect.min + vec2(4.0, 2.0), galley, Color32::WHITE);
 }
 
@@ -490,12 +490,12 @@ fn draw_gradient(app: &FigApp, painter: &egui::Painter, id: NodeId, g: &figcraft
     for (i, s) in g.stops.iter().enumerate() {
         let p = a + (b - a) * s.position;
         let r = Rect::from_center_size(p, vec2(12.0, 12.0));
-        painter.rect_filled(r, CornerRadius::same(2), crate::theme::doc_c32(painter.ctx(), s.color.with_alpha(1.0)));
-        painter.rect_stroke(r, CornerRadius::same(2), Stroke::new(2.0, Color32::WHITE), StrokeKind::Outside);
+        painter.rect_filled(r, CornerRadius::same(radius::SMALL), crate::theme::doc_c32(painter.ctx(), s.color.with_alpha(1.0)));
+        painter.rect_stroke(r, CornerRadius::same(radius::SMALL), Stroke::new(2.0, Color32::WHITE), StrokeKind::Outside);
         if i == selected {
             painter.rect_stroke(
                 r.expand(2.0),
-                CornerRadius::same(3),
+                CornerRadius::same(radius::SMALL),
                 Stroke::new(1.5, crate::theme::canvas_accent(painter.ctx())),
                 StrokeKind::Outside,
             );
@@ -579,10 +579,14 @@ pub fn draw(app: &mut FigApp, painter: &egui::Painter) {
             pink_label(painter, crate::canvas::fmt(*v), handle.center() + offset);
         }
         let grip = Rect::from_center_size(handle.center(), if side.is_multiple_of(2) { vec2(16.0, 4.0) } else { vec2(4.0, 16.0) });
-        painter.rect_filled(grip, CornerRadius::same(2), if linked { tokens.padding_grip } else { tokens.padding_grip.gamma_multiply(0.6) });
+        painter.rect_filled(
+            grip,
+            CornerRadius::same(radius::SMALL),
+            if linked { tokens.padding_grip } else { tokens.padding_grip.gamma_multiply(0.6) },
+        );
         painter.rect_stroke(
             grip,
-            CornerRadius::same(2),
+            CornerRadius::same(radius::SMALL),
             Stroke::new(if linked { 1.5 } else { 1.0 }, tokens.padding_grip_border),
             StrokeKind::Outside,
         );

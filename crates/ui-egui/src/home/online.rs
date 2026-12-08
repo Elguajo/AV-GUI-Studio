@@ -21,7 +21,7 @@ use crate::a11y::{self, Tip};
 use crate::home::{FileRow, file_row};
 use crate::i18n::{tr, trf};
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, semibold};
+use crate::theme::{Tokens, radius, semibold, space, text_size};
 use crate::widgets;
 
 const FILES: &str = "collab.files";
@@ -96,11 +96,11 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, main: Rect, t: &Tokens) {
     if app.ui.online.drawn.replace(frame).is_none_or(|d| d.saturating_add(1) < frame) {
         refresh(app, &ctx);
     }
-    ui.painter().text(main.min, Align2::LEFT_TOP, tr("Online files"), semibold(18.0), t.text);
+    ui.painter().text(main.min, Align2::LEFT_TOP, tr("Online files"), semibold(text_size::DISPLAY), t.text);
     let body = Rect::from_min_max(pos2(main.min.x, main.min.y + 40.0), pos2(main.min.x + main.width().min(720.0), main.max.y));
     ui.scope_builder(egui::UiBuilder::new().max_rect(body).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.spacing_mut().item_spacing.y = space::S;
         widgets::label(
             ui,
             tr("The files you shared or published online from this computer. They stay on their server until you remove them."),
@@ -113,13 +113,13 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, main: Rect, t: &Tokens) {
         let files = app.session.prefs.online_files.clone();
         let team = app.session.team().cloned();
         if files.is_empty() {
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             widgets::label(ui, tr("Nothing online yet. Use Share on a file to put it online and it is listed here."), t.text_secondary);
         }
-        ui.add_space(6.0);
+        ui.add_space(space::S);
         let busy = app.session.waiting_for(MANAGE);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.spacing_mut().item_spacing.y = space::XXS;
             for f in &files {
                 row(app, ui, t, f, busy);
             }
@@ -178,7 +178,7 @@ fn row(app: &mut FigApp, ui: &mut Ui, t: &Tokens, f: &OnlineFile, busy: bool) {
         .tip(trf("Actions for {name}", &[("name", &f.name)]));
     a11y::menu_button(&mresp, &trf("Actions for {name}", &[("name", &f.name)]), a11y::menu_open(&mresp));
     if mresp.hovered() {
-        ui.painter().rect_filled(more, CornerRadius::same(5), t.pressed);
+        ui.painter().rect_filled(more, CornerRadius::same(radius::MEDIUM), t.pressed);
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(more), Icon::Dots, t.icon);
     let ctx = ui.ctx().clone();
@@ -250,8 +250,8 @@ fn team_section(app: &mut FigApp, ui: &mut Ui, t: &Tokens, team: &Team) {
         TeamList::Files { web, files } => (web.as_str(), files.as_slice()),
         TeamList::Offline(_) => ("", &[][..]),
     };
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new(trf("Shared by your team on {server}", &[("server", &host)])).font(semibold(14.0)).color(t.text));
+    ui.add_space(space::L);
+    ui.label(egui::RichText::new(trf("Shared by your team on {server}", &[("server", &host)])).font(semibold(text_size::TITLE)).color(t.text));
     match &team.list {
         TeamList::Offline(_) => widgets::label(ui, &trf("Couldn't reach {server} for its team list.", &[("server", &host)]), t.danger),
         _ if files.is_empty() => widgets::label(ui, tr("Nobody shares a file there now."), t.text_secondary),
@@ -300,7 +300,7 @@ fn team_row(app: &mut FigApp, ui: &mut Ui, t: &Tokens, server: &str, web: &str, 
         ui.interact(more, ui.scope_id().with(("team_more", server, &f.file)), Sense::click()).tip(trf("Actions for {name}", &[("name", &f.name)]));
     a11y::menu_button(&mresp, &trf("Actions for {name}", &[("name", &f.name)]), a11y::menu_open(&mresp));
     if mresp.hovered() {
-        ui.painter().rect_filled(more, CornerRadius::same(5), t.pressed);
+        ui.painter().rect_filled(more, CornerRadius::same(radius::MEDIUM), t.pressed);
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(more), Icon::Dots, t.icon);
     crate::right::menu_popup(&mresp).width(240.0).show(|ui| {
@@ -360,7 +360,7 @@ pub fn dialogs(app: &mut FigApp, ctx: &egui::Context) {
                 tr("The file is deleted from the server: nobody can open or join it from there again, and this can't be undone. Copies that are open stay with whoever has them."),
                 t.danger,
             );
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             ui.horizontal(|ui| {
                 go = widgets::button(ui, tr("Remove"), true, true).clicked();
                 cancel = widgets::button(ui, tr("Cancel"), false, true).clicked();
@@ -386,7 +386,7 @@ pub fn dialogs(app: &mut FigApp, ctx: &egui::Context) {
                 resp.request_focus();
             }
             go = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             ui.horizontal(|ui| {
                 go |= widgets::button(ui, tr("Rename"), true, !name.trim().is_empty()).clicked();
                 cancel = widgets::button(ui, tr("Cancel"), false, true).clicked();

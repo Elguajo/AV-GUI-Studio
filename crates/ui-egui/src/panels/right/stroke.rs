@@ -3,6 +3,7 @@ use super::{
     Brush, Color32, Document, FigApp, Icon, Id, Lead, NodeId, NodeKind, PAD, Pos2, Rect, Stroke, StrokeAlign, StrokeCap, StrokeJoin, StrokeProps,
     Tokens, Ui, Value, WidthPoint, WidthPreset, WidthProfile, a11y, common, icons, json, pos2, tr, widgets,
 };
+use crate::theme::space;
 
 /// A width profile drawn as a filled band across `rect` (thickest point = full height); `None`
 /// draws a uniform stroke.
@@ -341,7 +342,7 @@ pub(super) fn stroke_settings(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel
             }
         });
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// A stroke join's name in the interface.

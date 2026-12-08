@@ -14,7 +14,7 @@ use serde_json::json;
 
 use crate::FigApp;
 use crate::i18n::tr;
-use crate::theme::Tokens;
+use crate::theme::{Tokens, radius};
 
 /// How far each "+" sits outside the object, from its edge to its centre (screen points): clear
 /// of the selection's handles and of the size label under it.
@@ -218,7 +218,7 @@ fn preview(app: &FigApp, ctx: &egui::Context, b: figcraft_geom::Rect, next: (f64
 /// The next one's box, faintly: a tint and a dashed outline.
 fn ghost_box(p: &egui::Painter, ghost: Rect, accent: Color32) {
     let faint = Stroke::new(1.5, accent.gamma_multiply(0.6));
-    p.rect_filled(ghost, CornerRadius::same(8), accent.gamma_multiply(0.08));
+    p.rect_filled(ghost, CornerRadius::same(radius::CARD), accent.gamma_multiply(0.08));
     let corners = [ghost.left_top(), ghost.right_top(), ghost.right_bottom(), ghost.left_bottom(), ghost.left_top()];
     p.extend(Shape::dashed_line(&corners, faint, 6.0, 4.0));
 }
@@ -233,7 +233,7 @@ fn drag_preview(app: &FigApp, ctx: &egui::Context, (b, next, side): (figcraft_ge
     let to_box = match over.and_then(|o| app.session.doc().ok()?.world_bounds(o)) {
         Some(ob) => {
             let r = Rect::from_two_pos(app.to_screen(ob.x0, ob.y0), app.to_screen(ob.x1, ob.y1));
-            p.rect_stroke(r, CornerRadius::same(4), Stroke::new(1.5, accent), StrokeKind::Outside);
+            p.rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.5, accent), StrokeKind::Outside);
             r
         }
         None => {

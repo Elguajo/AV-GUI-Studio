@@ -22,7 +22,7 @@ use crate::a11y::Tip;
 use crate::i18n::{tr, tr_noop, trf, trn};
 use crate::icons::{self, Icon};
 use crate::right::{menu_check, menu_item, menu_item_with, menu_popup, prop_row, row};
-use crate::theme::{ACCENT, Tokens, doc_c32, regular, semibold};
+use crate::theme::{ACCENT, Tokens, doc_c32, radius, regular, semibold, space, text_size};
 use crate::widgets::{self, DropLead, PAD};
 use crate::{FigApp, RightTab};
 
@@ -242,11 +242,11 @@ const CATEGORY_H: f32 = 18.0;
 impl Callout {
     fn new(painter: &egui::Painter, t: &Tokens, a: &Annotation, category: Option<&AnnotationCategory>, pinned: &[(&Pinnable, Option<Prop>)]) -> Self {
         let note = (!a.label.trim().is_empty()).then(|| {
-            let mut job = egui::text::LayoutJob::simple(a.label.clone(), regular(11.0), t.text, CALLOUT_W - 22.0);
+            let mut job = egui::text::LayoutJob::simple(a.label.clone(), regular(text_size::BODY), t.text, CALLOUT_W - 22.0);
             job.wrap.max_rows = 6;
             painter.layout_job(job)
         });
-        let category = category.map(|c| painter.layout_no_wrap(c.name.clone(), semibold(9.0), Color32::WHITE));
+        let category = category.map(|c| painter.layout_no_wrap(c.name.clone(), semibold(text_size::MICRO), Color32::WHITE));
         let note_h = note.as_ref().map_or(0.0, |g| g.size().y);
         let gap = if note.is_some() && !pinned.is_empty() { 6.0 } else { 0.0 };
         let cat_h = if category.is_some() { CATEGORY_H } else { 0.0 };
@@ -254,17 +254,26 @@ impl Callout {
     }
 
     fn paint(self, painter: &egui::Painter, t: &Tokens, rect: Rect, color: Color32, pinned: &[(&Pinnable, Option<Prop>)], selected: bool) {
-        painter.add(egui::epaint::Shadow { offset: [0, 2], blur: 8, spread: 0, color: t.shadow }.as_shape(rect, CornerRadius::same(6)));
-        painter.rect_filled(rect, CornerRadius::same(6), t.panel);
-        painter.rect_stroke(rect, CornerRadius::same(6), Stroke::new(1.0, if selected { ACCENT } else { t.border_strong }), StrokeKind::Inside);
-        painter.rect_filled(Rect::from_min_size(rect.min + vec2(0.0, 6.0), vec2(3.0, rect.height() - 12.0)), CornerRadius::same(2), color);
+        painter.add(egui::epaint::Shadow { offset: [0, 2], blur: 8, spread: 0, color: t.shadow }.as_shape(rect, CornerRadius::same(radius::MEDIUM)));
+        painter.rect_filled(rect, CornerRadius::same(radius::MEDIUM), t.panel);
+        painter.rect_stroke(
+            rect,
+            CornerRadius::same(radius::MEDIUM),
+            Stroke::new(1.0, if selected { ACCENT } else { t.border_strong }),
+            StrokeKind::Inside,
+        );
+        painter.rect_filled(
+            Rect::from_min_size(rect.min + vec2(0.0, 6.0), vec2(3.0, rect.height() - 12.0)),
+            CornerRadius::same(radius::SMALL),
+            color,
+        );
         let x = rect.min.x + 12.0;
         let mut y = rect.min.y + 8.0;
         // The category as a pill in its colour.
         if let Some(g) = self.category {
             let w = g.size().x.min(CALLOUT_W - 30.0);
             let pill = Rect::from_min_size(pos2(x, y - 1.0), vec2(w + 10.0, 14.0));
-            painter.rect_filled(pill, CornerRadius::same(4), color);
+            painter.rect_filled(pill, CornerRadius::same(radius::MEDIUM), color);
             painter.with_clip_rect(pill.shrink2(vec2(5.0, 0.0))).galley(pill.center() - g.size() / 2.0, g, Color32::WHITE);
             y += CATEGORY_H;
         }
@@ -275,7 +284,7 @@ impl Callout {
         }
         for (p, v) in pinned {
             let mid = y + 9.0;
-            painter.text(pos2(x, mid), Align2::LEFT_CENTER, tr(p.label), regular(10.0), t.text_secondary);
+            painter.text(pos2(x, mid), Align2::LEFT_CENTER, tr(p.label), regular(text_size::SMALL), t.text_secondary);
             let mut vx = x + 84.0;
             if let Some(c) = v.as_ref().and_then(|v| v.color.as_deref()).and_then(figcraft_color::Color::from_hex) {
                 widgets::paint_swatch(painter, Rect::from_center_size(pos2(vx + 5.0, mid), vec2(10.0, 10.0)), &figcraft_color::Paint::solid(c));
@@ -284,7 +293,7 @@ impl Callout {
             // The style or variable reads better than its value.
             let value = v.as_ref().map(|v| v.token.clone().unwrap_or_else(|| v.value.clone())).unwrap_or_else(|| "—".into());
             let value_r = Rect::from_min_max(pos2(vx, y), pos2(rect.max.x - 8.0, y + 18.0));
-            painter.with_clip_rect(value_r).text(pos2(vx, mid), Align2::LEFT_CENTER, value, regular(10.0), t.text);
+            painter.with_clip_rect(value_r).text(pos2(vx, mid), Align2::LEFT_CENTER, value, regular(text_size::SMALL), t.text);
             y += 18.0;
         }
     }
@@ -356,16 +365,19 @@ pub fn playground_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: Nod
     let buttons = [(Icon::Rotate, tr("Reset"))];
     let reset = widgets::section_header(ui, tr("Playground"), if tried { &buttons } else { &[] }, false).is_some();
     // The preview, fitted into its box with some room around it.
-    egui::Frame::NONE.fill(t.field).corner_radius(CornerRadius::same(6)).outer_margin(egui::Margin::symmetric(16, 0)).show(ui, |ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 136.0), Sense::hover());
-        if let Some(tex) = &shown.preview {
-            let size = tex.size_vec2();
-            let k = ((r.width() - 16.0) / size.x).min((r.height() - 16.0) / size.y).clamp(0.0, 1.0);
-            let image = Rect::from_center_size(r.center(), size * k);
-            ui.painter().image(tex.id(), image, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-        }
-    });
-    ui.add_space(4.0);
+    egui::Frame::NONE.fill(t.field).corner_radius(CornerRadius::same(radius::MEDIUM)).outer_margin(crate::theme::margin_xy(space::XL, 0.0)).show(
+        ui,
+        |ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 136.0), Sense::hover());
+            if let Some(tex) = &shown.preview {
+                let size = tex.size_vec2();
+                let k = ((r.width() - 16.0) / size.x).min((r.height() - 16.0) / size.y).clamp(0.0, 1.0);
+                let image = Rect::from_center_size(r.center(), size * k);
+                ui.painter().image(tex.id(), image, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            }
+        },
+    );
+    ui.add_space(space::XS);
     let mut set: Option<(String, serde_json::Value)> = None;
     for p in &shown.properties {
         let (Some(name), Some(kind)) = (p["name"].as_str(), p["type"].as_str()) else { continue };
@@ -459,21 +471,21 @@ pub fn connect_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId
     }
     // The badge, and what the snippet comes from.
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
-    let g = ui.painter().layout_no_wrap(tr("Connected").to_string(), semibold(10.0), Color32::WHITE);
+    let g = ui.painter().layout_no_wrap(tr("Connected").to_string(), semibold(text_size::SMALL), Color32::WHITE);
     let pill = Rect::from_min_size(pos2(r.min.x + PAD, r.center().y - g.size().y / 2.0 - 2.0), g.size() + vec2(10.0, 4.0));
-    ui.painter().rect_filled(pill, CornerRadius::same(4), t.success);
+    ui.painter().rect_filled(pill, CornerRadius::same(radius::MEDIUM), t.success);
     ui.painter().galley(pill.min + vec2(5.0, 2.0), g, Color32::WHITE);
     let from =
         if link.import_path.is_empty() { link.name.clone() } else { trf("{name} from {path}", &[("name", &link.name), ("path", &link.import_path)]) };
     crate::a11y::status(&resp, tr("Connected"), &trf("Connected to code: {from}", &[("from", &from)]));
     let from_x = pill.max.x + 8.0;
     let from = widgets::elide(ui, &from, r.max.x - PAD - from_x);
-    ui.painter().text(pos2(from_x, r.center().y), Align2::LEFT_CENTER, from, regular(11.0), t.text_secondary);
+    ui.painter().text(pos2(from_x, r.center().y), Align2::LEFT_CENTER, from, regular(text_size::BODY), t.text_secondary);
     let mut edit: Option<(&str, String)> = None;
     widgets::sublabels(ui, tr("Import path"), Some(tr("Name")));
     let col = widgets::col_width(ui.available_width());
     row(ui, 32.0, |ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
+        ui.spacing_mut().item_spacing.x = space::M;
         if let Some(v) = widgets::text_field(ui, Id::unique(("code_connect_import", owner, lang.id())), &link.import_path, col, tr("Import path")) {
             edit = Some(("importPath", v));
         }
@@ -496,7 +508,7 @@ pub fn connect_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId
             app.toast(trf("Not properties, kept as written: {names}", &[("names", &names.join(", "))]));
         }
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// Dev Mode plugins: the installed plugins that only read the document, run from the Inspect tab.
@@ -526,11 +538,11 @@ pub fn plugins_section(app: &mut FigApp, ui: &mut Ui) {
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
         let resp = resp.tip(trf("Run {label}", &[("label", label)]));
         if resp.hovered() {
-            ui.painter().rect_filled(r.shrink2(vec2(8.0, 0.0)), CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r.shrink2(vec2(8.0, 0.0)), CornerRadius::same(radius::MEDIUM), t.hover);
         }
         icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + PAD + 6.0, r.center().y), vec2(12.0, 12.0)), Icon::Actions, t.icon);
         let name = widgets::elide(ui, label, r.width() - PAD * 2.0 - 20.0);
-        ui.painter().text(pos2(r.min.x + PAD + 20.0, r.center().y), Align2::LEFT_CENTER, name, regular(11.0), t.text);
+        ui.painter().text(pos2(r.min.x + PAD + 20.0, r.center().y), Align2::LEFT_CENTER, name, regular(text_size::BODY), t.text);
         if resp.clicked() {
             run = Some((id.clone(), command.clone()));
         }
@@ -538,7 +550,7 @@ pub fn plugins_section(app: &mut FigApp, ui: &mut Ui) {
     if let Some((id, command)) = run {
         crate::plugins_ui::start(app, &id, &command);
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// The handoff status of the selected frames or sections (nothing for other layers).
@@ -557,7 +569,7 @@ pub fn status(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
         // Unchanged since it was marked (or not ready for dev): compared with the newest saved version.
         let newest = ds.and_then(|d| d.versions.last()).map(|v| v.id.clone()).filter(|_| !changed);
         row(ui, 32.0, |ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
+            ui.spacing_mut().item_spacing.x = space::M;
             if !focused && widgets::button(ui, tr("Focus view"), false, true).on_hover_text(tr("Show only this on the canvas")).clicked() {
                 app.run("dev.focus", json!({"id": id}));
             }
@@ -567,7 +579,7 @@ pub fn status(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
             }
         });
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// The selected layer's annotations: each note editable in place with its pinned properties (click
@@ -584,7 +596,7 @@ pub fn annotations_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: No
             pos2(r.min.x + PAD, r.center().y),
             Align2::LEFT_CENTER,
             trf("Note {n}", &[("n", &(k + 1))]),
-            semibold(10.0),
+            semibold(text_size::SMALL),
             t.text_secondary,
         );
         let del = Rect::from_center_size(pos2(r.max.x - PAD - 4.0, r.center().y), vec2(22.0, 22.0));
@@ -601,7 +613,7 @@ pub fn annotations_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: No
                 app.run("annotation.edit", json!({"id": id, "index": k, "label": label}));
             }
         }
-        ui.add_space(2.0);
+        ui.add_space(space::XXS);
         for (p, v) in annotations::pinned(doc, id, a) {
             prop_row(app, ui, &v.unwrap_or_else(|| Prop { label: p.label.to_string(), value: "—".into(), color: None, token: None }));
         }
@@ -619,7 +631,7 @@ pub fn annotations_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: No
                 app.run("annotation.edit", json!({"id": id, "index": k, "properties": props}));
             }
         }
-        ui.add_space(6.0);
+        ui.add_space(space::S);
     }
     // The Annotation tool asked for this layer's note: put the caret in the new-note field, once.
     if app.ui.dev.focus_new_note == Some(id) {
@@ -633,7 +645,7 @@ pub fn annotations_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: No
     {
         app.run("annotation.add", json!({"id": id, "label": label}));
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// The selected layer's dev resources: links for developers, opened in the browser when clicked.
@@ -659,7 +671,7 @@ pub fn dev_resources_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: 
             let col = widgets::col_width(ui.available_width());
             let mut edit = None;
             row(ui, 32.0, |ui| {
-                ui.spacing_mut().item_spacing.x = 8.0;
+                ui.spacing_mut().item_spacing.x = space::M;
                 if let Some(v) = widgets::text_field(ui, Id::unique(("devres_name", id, i)), name, col, tr("Name")) {
                     edit = Some(json!({"id": id, "index": i, "name": v}));
                 }
@@ -680,17 +692,29 @@ pub fn dev_resources_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: 
         let text_w = r.width() - PAD * 2.0 - 22.0 - buttons_w;
         let hovered = resp.hovered();
         if hovered {
-            ui.painter().rect_filled(r.shrink2(vec2(PAD / 2.0, 1.0)), CornerRadius::same(4), t.hover);
+            ui.painter().rect_filled(r.shrink2(vec2(PAD / 2.0, 1.0)), CornerRadius::same(radius::MEDIUM), t.hover);
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
         icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + PAD + 7.0, r.center().y), vec2(14.0, 14.0)), Icon::Link, t.icon_secondary);
         let x = r.min.x + PAD + 22.0;
-        ui.painter().text(pos2(x, r.center().y - 7.0), Align2::LEFT_CENTER, widgets::elide(ui, name, text_w), semibold(11.0), t.accent_text);
+        ui.painter().text(
+            pos2(x, r.center().y - 7.0),
+            Align2::LEFT_CENTER,
+            widgets::elide(ui, name, text_w),
+            semibold(text_size::BODY),
+            t.accent_text,
+        );
         let below = match item.from.and_then(|f| doc.node(f)) {
             Some(m) => trf("From {name}", &[("name", &m.name)]),
             None => url.clone(),
         };
-        ui.painter().text(pos2(x, r.center().y + 7.0), Align2::LEFT_CENTER, widgets::elide(ui, &below, text_w), regular(10.0), t.text_secondary);
+        ui.painter().text(
+            pos2(x, r.center().y + 7.0),
+            Align2::LEFT_CENTER,
+            widgets::elide(ui, &below, text_w),
+            regular(text_size::SMALL),
+            t.text_secondary,
+        );
         crate::a11y::link(&resp, name);
         // Opened only on a click, never fetched, and a dev resource's URL comes from the
         // document, so only a web link opens.
@@ -730,7 +754,7 @@ pub fn dev_resources_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: 
             None => d.remove::<usize>(editing_id),
         }
     });
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// The menu label of measuring along `side`.
@@ -791,7 +815,7 @@ pub fn measurements_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: 
     if let Some((cmd, params)) = action {
         app.run(cmd, params);
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// One measurement in the Inspect tab, on two lines: what it measures, and its distances below. A
@@ -801,7 +825,7 @@ fn measurement_row(ui: &mut Ui, t: &Tokens, doc: &Document, m: &Placed) -> Optio
     let mut action = None;
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::click());
     if resp.hovered() {
-        ui.painter().rect_filled(r.shrink2(vec2(PAD / 2.0, 1.0)), CornerRadius::same(4), t.hover);
+        ui.painter().rect_filled(r.shrink2(vec2(PAD / 2.0, 1.0)), CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + PAD + 7.0, r.center().y), vec2(14.0, 14.0)), Icon::Measure, t.icon_secondary);
     let what = match (m.measurement.to, m.measurement.side) {
@@ -812,8 +836,14 @@ fn measurement_row(ui: &mut Ui, t: &Tokens, doc: &Document, m: &Placed) -> Optio
     let del = Rect::from_center_size(pos2(r.max.x - PAD - 4.0, r.center().y), vec2(22.0, 22.0));
     let x = r.min.x + PAD + 22.0;
     let text_w = del.min.x - 6.0 - x;
-    ui.painter().text(pos2(x, r.center().y - 7.0), Align2::LEFT_CENTER, widgets::elide(ui, &what, text_w), regular(11.0), t.text);
-    ui.painter().text(pos2(x, r.center().y + 7.0), Align2::LEFT_CENTER, widgets::elide(ui, &value, text_w), regular(10.0), t.text_secondary);
+    ui.painter().text(pos2(x, r.center().y - 7.0), Align2::LEFT_CENTER, widgets::elide(ui, &what, text_w), regular(text_size::BODY), t.text);
+    ui.painter().text(
+        pos2(x, r.center().y + 7.0),
+        Align2::LEFT_CENTER,
+        widgets::elide(ui, &value, text_w),
+        regular(text_size::SMALL),
+        t.text_secondary,
+    );
     crate::a11y::button(&resp, &format!("{what}: {value}"));
     if resp.clicked() {
         action = Some(("select.set", json!({"ids": [m.from]})));
@@ -896,18 +926,18 @@ pub fn categories_section(app: &mut FigApp, ui: &mut Ui) {
         let sw = Rect::from_center_size(pos2(r.min.x + PAD + 8.0, r.center().y), vec2(16.0, 16.0));
         let sw_resp = ui.interact(sw, Id::unique(("cat_color", &c.id)), Sense::click()).tip(tr("Colour"));
         crate::a11y::color(&sw_resp, &c.name, &c.color.to_css_hex());
-        ui.painter().rect_filled(sw, CornerRadius::same(4), doc_c32(ui.ctx(), c.color));
+        ui.painter().rect_filled(sw, CornerRadius::same(radius::MEDIUM), doc_c32(ui.ctx(), c.color));
         if sw_resp.hovered() {
-            ui.painter().rect_stroke(sw.expand(2.0), CornerRadius::same(5), Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
+            ui.painter().rect_stroke(sw.expand(2.0), CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
         }
         egui::Popup::menu(&sw_resp).style(crate::right::menu_style).show(|ui| {
             ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
+                ui.spacing_mut().item_spacing.x = space::S;
                 for col in AnnotationCategory::COLORS {
                     let (cr, resp) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
-                    ui.painter().rect_filled(cr, CornerRadius::same(4), doc_c32(ui.ctx(), col));
+                    ui.painter().rect_filled(cr, CornerRadius::same(radius::MEDIUM), doc_c32(ui.ctx(), col));
                     if col.to_hex() == c.color.to_hex() {
-                        ui.painter().rect_stroke(cr.expand(2.0), CornerRadius::same(5), Stroke::new(1.5, ACCENT), StrokeKind::Inside);
+                        ui.painter().rect_stroke(cr.expand(2.0), CornerRadius::same(radius::MEDIUM), Stroke::new(1.5, ACCENT), StrokeKind::Inside);
                     }
                     if resp.clicked() {
                         action = Some(("annotation.editCategory", json!({"id": c.id, "color": col.to_css_hex()})));
@@ -917,7 +947,7 @@ pub fn categories_section(app: &mut FigApp, ui: &mut Ui) {
             });
         });
         let name_r = Rect::from_min_max(pos2(sw.max.x + 8.0, r.min.y + 3.0), pos2(r.max.x - PAD - 28.0, r.max.y - 3.0));
-        if let Some(name) = widgets::text_field_inline(ui, Id::unique(("cat_name", &c.id)), &c.name, name_r, regular(11.0))
+        if let Some(name) = widgets::text_field_inline(ui, Id::unique(("cat_name", &c.id)), &c.name, name_r, regular(text_size::BODY))
             && name.trim() != c.name
             && !name.trim().is_empty()
         {
@@ -936,7 +966,7 @@ pub fn categories_section(app: &mut FigApp, ui: &mut Ui) {
     if let Some((cmd, params)) = action {
         app.run(cmd, params);
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 /// "Pin a property": a menu of the properties the layer has (those already `pinned` checked);
@@ -996,20 +1026,20 @@ pub fn ready_list(app: &mut FigApp, ui: &mut Ui) {
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
         let resp = resp.tip(trf("Go to {name}", &[("name", &item.name)]));
         if resp.hovered() {
-            ui.painter().rect_filled(r.shrink2(vec2(8.0, 0.0)), CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r.shrink2(vec2(8.0, 0.0)), CornerRadius::same(radius::MEDIUM), t.hover);
         }
         // The status colours the canvas badges use; a changed one also says so after its name.
         let n = doc.node(item.id);
         let dot = n.and_then(crate::canvas::status_label).map_or(t.text_tertiary, |(_, c)| c);
         ui.painter().circle_filled(pos2(r.min.x + PAD + 4.0, r.center().y), 4.0, dot);
         let page = doc.node(item.page).map(|p| p.name.clone()).unwrap_or_default();
-        let page_w = ui.painter().layout_no_wrap(page.clone(), regular(10.0), t.text_secondary).size().x.min(90.0);
+        let page_w = ui.painter().layout_no_wrap(page.clone(), regular(text_size::SMALL), t.text_secondary).size().x.min(90.0);
         let page_r = Rect::from_min_max(pos2(r.max.x - PAD - page_w, r.min.y), pos2(r.max.x - PAD, r.max.y));
-        ui.painter().with_clip_rect(page_r).text(page_r.right_center(), Align2::RIGHT_CENTER, page, regular(10.0), t.text_secondary);
+        ui.painter().with_clip_rect(page_r).text(page_r.right_center(), Align2::RIGHT_CENTER, page, regular(text_size::SMALL), t.text_secondary);
         let name_r = Rect::from_min_max(pos2(r.min.x + PAD + 14.0, r.min.y), pos2(page_r.min.x - 8.0, r.max.y));
         // Room for the "Changed" badge (about 60 points) after the name.
         let name = widgets::elide(ui, &item.name, name_r.width() - if item.changed { 64.0 } else { 0.0 });
-        let name_end = ui.painter().text(name_r.left_center(), Align2::LEFT_CENTER, name, regular(11.0), t.text).max.x;
+        let name_end = ui.painter().text(name_r.left_center(), Align2::LEFT_CENTER, name, regular(text_size::BODY), t.text).max.x;
         if let Some(n) = n.filter(|_| item.changed) {
             crate::canvas::status_badge(&ui.painter().with_clip_rect(name_r), n, pos2(name_end + 6.0, r.center().y));
         }
@@ -1019,7 +1049,7 @@ pub fn ready_list(app: &mut FigApp, ui: &mut Ui) {
         if resp.hovered() || over_focus {
             ui.painter().rect_filled(
                 Rect::from_min_max(pos2(focus_r.min.x - 4.0, r.min.y + 2.0), pos2(r.max.x - 8.0, r.max.y - 2.0)),
-                CornerRadius::same(5),
+                CornerRadius::same(radius::MEDIUM),
                 t.hover,
             );
             if widgets::icon_button_at(ui, Id::unique(("ready_focus", item.id)), focus_r, Icon::Frame, tr("Open in focus view")) {
@@ -1036,7 +1066,7 @@ pub fn ready_list(app: &mut FigApp, ui: &mut Ui) {
         app.run("select.set", json!({"ids": [id]}));
         app.run("view.zoomSelection", json!({}));
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
 }
 
 // ------------------------------------------------------------------ focus view
@@ -1070,9 +1100,9 @@ pub fn focus_bar(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) {
         let mut out = None;
         let icon = crate::layers::node_icon(&doc, id);
         icons::paint(ui.painter(), Rect::from_center_size(ui.cursor().min + vec2(7.0, 12.0), vec2(14.0, 14.0)), icon, t.icon_secondary);
-        ui.add_space(20.0);
+        ui.add_space(space::XL);
         let name = widgets::elide(ui, &n.name, 260.0);
-        ui.label(egui::RichText::new(name).font(semibold(11.0)).color(t.text));
+        ui.label(egui::RichText::new(name).font(semibold(text_size::BODY)).color(t.text));
         if let Some(b) = crate::canvas::status_badge(ui.painter(), n, ui.cursor().min + vec2(0.0, 12.0)) {
             ui.add_space(b.width());
         }
@@ -1080,12 +1110,12 @@ pub fn focus_bar(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) {
             out = Some(FocusAction::Compare);
         }
         if can_step {
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             if widgets::icon_button(ui, Icon::ChevronLeft, tr("Previous ready for dev")) {
                 out = Some(FocusAction::Previous);
             }
             let pos = at.map_or_else(|| trn("{n} ready", list.len(), &[]), |k| trf("{n} of {total}", &[("n", &(k + 1)), ("total", &list.len())]));
-            ui.label(egui::RichText::new(pos).font(regular(11.0)).color(t.text_secondary));
+            ui.label(egui::RichText::new(pos).font(regular(text_size::BODY)).color(t.text_secondary));
             if widgets::icon_button(ui, Icon::ChevronRight, tr("Next ready for dev")) {
                 out = Some(FocusAction::Next);
             }

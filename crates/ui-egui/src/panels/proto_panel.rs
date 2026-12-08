@@ -17,7 +17,7 @@ use crate::i18n::{tr, tr_noop, trf};
 use crate::icons::{self, Icon};
 use crate::proto_editor::{Cx, Slot, set_action};
 use crate::right::{menu_item, menu_popup, row};
-use crate::theme::{ACCENT, Tokens, regular, semibold};
+use crate::theme::{ACCENT, Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets::{self, FIELD_H, FieldEdit, Lead, PAD};
 
 /// The interaction whose editor popover is open: (layer, index).
@@ -354,7 +354,7 @@ fn mixed_interactions(app: &mut FigApp, ui: &mut Ui, doc: &Document, page: NodeI
         widgets::label(ui, tr("Mixed interactions: click + to replace them"), t.text_secondary);
     });
     row(ui, 28.0, |ui| {
-        if ui.add(egui::Button::new(egui::RichText::new(tr("Remove all")).font(regular(11.0)))).clicked() {
+        if ui.add(egui::Button::new(egui::RichText::new(tr("Remove all")).font(regular(text_size::BODY)))).clicked() {
             app.run("proto.interaction.clear", json!({"ids": sel}));
         }
     });
@@ -372,7 +372,7 @@ fn icon_button(ui: &mut Ui, id: Id, rect: Rect, icon: Icon, tip: &str) -> bool {
     let t = Tokens::get(ui.ctx());
     let resp = ui.interact(rect, id, Sense::click()).tip(tip);
     if resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(rect), icon, t.icon);
     resp.clicked()
@@ -388,7 +388,7 @@ fn flow_row(app: &mut FigApp, ui: &mut Ui, f: &proto::Flow) {
         app.run("proto.present", json!({"start": f.start}));
     }
     let name_rect = Rect::from_min_max(pos2(play.max.x + 6.0, r.center().y - 9.0), pos2(r.max.x - 64.0, r.center().y + 9.0));
-    if let Some(n) = widgets::text_field_inline(ui, Id::unique(("flow_name", f.start)), &f.name, name_rect, regular(11.0)) {
+    if let Some(n) = widgets::text_field_inline(ui, Id::unique(("flow_name", f.start)), &f.name, name_rect, regular(text_size::BODY)) {
         app.run("proto.flow.rename", json!({"start": f.start, "name": n}));
     }
     if icon_button(ui, Id::unique(("flow_preview", f.start)), button(r.max.x - 44.0), Icon::Preview, tr("Preview this flow")) {
@@ -424,7 +424,7 @@ fn flows_overview(app: &mut FigApp, ui: &mut Ui, doc: &Document, page: NodeId) {
             // Lined up with the flow's name (after the play button).
             let indent = PAD + 26.0;
             let shown = widgets::elide(ui, d, w - indent - PAD);
-            ui.painter().text(pos2(r.min.x + indent, r.min.y + 1.0), Align2::LEFT_TOP, &shown, regular(10.5), t.text_secondary);
+            ui.painter().text(pos2(r.min.x + indent, r.min.y + 1.0), Align2::LEFT_TOP, &shown, regular(text_size::BODY), t.text_secondary);
             if shown != d {
                 resp.on_hover_text(d);
             }
@@ -611,10 +611,10 @@ fn interactions(app: &mut FigApp, ui: &mut Ui, doc: &Document, page: NodeId, nod
         let resp = ui.interact(body, ui.scope_id().with(("proto_it", id, i)), Sense::click());
         let active = open == Some((id, i));
         if active {
-            ui.painter().rect_filled(body, CornerRadius::same(5), t.selected_row);
+            ui.painter().rect_filled(body, CornerRadius::same(radius::MEDIUM), t.selected_row);
             anchor = Some(r);
         } else if resp.hovered() {
-            ui.painter().rect_filled(body, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(body, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         // A small connection glyph.
         let g = pos2(body.min.x + 14.0, body.center().y);
@@ -622,9 +622,9 @@ fn interactions(app: &mut FigApp, ui: &mut Ui, doc: &Document, page: NodeId, nod
         ui.painter().circle_filled(g, 2.0, ACCENT);
         let tx = body.min.x + 28.0;
         let clip = ui.painter().with_clip_rect(body);
-        clip.text(pos2(tx, body.center().y - 7.0), Align2::LEFT_CENTER, trigger_summary(&it.trigger), semibold(11.0), t.text);
+        clip.text(pos2(tx, body.center().y - 7.0), Align2::LEFT_CENTER, trigger_summary(&it.trigger), semibold(text_size::BODY), t.text);
         let summary = it.actions.iter().map(|a| action_summary(doc, a)).collect::<Vec<_>>().join(", ");
-        clip.text(pos2(tx, body.center().y + 8.0), Align2::LEFT_CENTER, summary, regular(11.0), t.text_secondary);
+        clip.text(pos2(tx, body.center().y + 8.0), Align2::LEFT_CENTER, summary, regular(text_size::BODY), t.text_secondary);
         if resp.clicked() {
             open_editor(ui.ctx(), if active { None } else { Some((id, i)) });
         }
@@ -671,18 +671,18 @@ fn editor_popover(app: &mut FigApp, ctx: &egui::Context, popover: InteractionPop
         egui::Frame::new()
             .fill(t.panel)
             .stroke(Stroke::new(1.0, t.border))
-            .corner_radius(CornerRadius::same(8))
+            .corner_radius(CornerRadius::same(radius::CARD))
             .shadow(egui::epaint::Shadow { offset: [0, 4], blur: 16, spread: 0, color: t.shadow })
             .show(ui, |ui| {
                 ui.set_width(width);
-                ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+                ui.spacing_mut().item_spacing = vec2(space::M, 0.0);
                 // Header.
                 let (hr, _) = ui.allocate_exact_size(vec2(width, 40.0), Sense::hover());
-                ui.painter().text(pos2(hr.min.x + PAD, hr.center().y), Align2::LEFT_CENTER, tr("Interaction"), semibold(11.0), t.text);
+                ui.painter().text(pos2(hr.min.x + PAD, hr.center().y), Align2::LEFT_CENTER, tr("Interaction"), semibold(text_size::BODY), t.text);
                 let x = Rect::from_center_size(pos2(hr.max.x - 20.0, hr.center().y), vec2(24.0, 24.0));
                 let xr = ui.interact(x, ui.scope_id().with("proto_editor_close"), Sense::click()).tip(tr("Close"));
                 if xr.hovered() {
-                    ui.painter().rect_filled(x, CornerRadius::same(5), t.hover);
+                    ui.painter().rect_filled(x, CornerRadius::same(radius::MEDIUM), t.hover);
                 }
                 icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(x), Icon::Close, t.icon);
                 if xr.clicked() {
@@ -702,7 +702,7 @@ fn editor_popover(app: &mut FigApp, ctx: &egui::Context, popover: InteractionPop
                         widgets::separator(ui);
                         animation_rows(app, ui, node, k, it);
                     }
-                    ui.add_space(8.0);
+                    ui.add_space(space::M);
                 });
             });
     });
@@ -789,9 +789,9 @@ fn trigger_rows(app: &mut FigApp, ui: &mut Ui, node: NodeId, k: usize, it: &Inte
                 let w = (ui.available_width() - PAD_MENU_W - ui.spacing().item_spacing.x).max(40.0);
                 let (r, resp) = ui.allocate_exact_size(vec2(w, FIELD_H), Sense::click());
                 let id = capture_id().with("field");
-                ui.painter().rect_filled(r, CornerRadius::same(5), t.field);
+                ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.field);
                 if cap {
-                    ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, ACCENT), StrokeKind::Inside);
+                    ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, ACCENT), StrokeKind::Inside);
                     ui.memory_mut(|m| m.request_focus(id));
                     let _ = ui.interact(r, id, Sense::focusable_noninteractive());
                     let pressed = ui.input(|i| {
@@ -810,13 +810,13 @@ fn trigger_rows(app: &mut FigApp, ui: &mut Ui, node: NodeId, k: usize, it: &Inte
                         }
                     }
                 } else if resp.hovered() {
-                    ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, t.field_hover_border), StrokeKind::Inside);
+                    ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.field_hover_border), StrokeKind::Inside);
                 }
                 ui.painter().text(
                     pos2(r.min.x + 8.0, r.center().y),
                     Align2::LEFT_CENTER,
                     label,
-                    regular(11.0),
+                    regular(text_size::BODY),
                     if cap || key.is_empty() { t.text_secondary } else { t.text },
                 );
                 if resp.clicked() && !cap {
@@ -830,7 +830,7 @@ fn trigger_rows(app: &mut FigApp, ui: &mut Ui, node: NodeId, k: usize, it: &Inte
                             // The same button as other controllers call it (not a shortcut: `+` is a name).
                             let names = |p: &egui::Painter, row: Rect, _: Color32| {
                                 let at = pos2(row.max.x - PAD_NAMES_INSET, row.center().y);
-                                p.text(at, Align2::RIGHT_CENTER, format!("{playstation} · {switch}"), regular(11.0), t.text_secondary);
+                                p.text(at, Align2::RIGHT_CENTER, format!("{playstation} · {switch}"), regular(text_size::BODY), t.text_secondary);
                             };
                             if crate::right::menu_item_with(ui, &mark, "", PAD_NAMES_W, names) {
                                 ui.ctx().data_mut(|d| d.remove::<bool>(capture_id()));
@@ -1156,11 +1156,11 @@ fn animation_rows(app: &mut FigApp, ui: &mut Ui, node: NodeId, k: usize, it: &In
                     let w = ui.available_width().max(200.0);
                     let (r, rr) = ui.allocate_exact_size(vec2(w, 26.0), Sense::click());
                     if rr.hovered() {
-                        ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
+                        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.menu_hover);
                     }
                     let col = if rr.hovered() { Color32::WHITE } else { t.text };
                     curve(ui.painter(), Rect::from_min_size(pos2(r.min.x + 6.0, r.min.y + 4.0), vec2(28.0, 18.0)), *e, col, None);
-                    ui.painter().text(pos2(r.min.x + 42.0, r.center().y), Align2::LEFT_CENTER, tr(e.label()), regular(11.5), col);
+                    ui.painter().text(pos2(r.min.x + 42.0, r.center().y), Align2::LEFT_CENTER, tr(e.label()), regular(text_size::MEDIUM), col);
                     if rr.clicked() {
                         // Keep the current custom values when re-picking the same custom kind.
                         let same_kind = std::mem::discriminant(e) == std::mem::discriminant(&it.easing);
@@ -1172,7 +1172,7 @@ fn animation_rows(app: &mut FigApp, ui: &mut Ui, node: NodeId, k: usize, it: &In
             if it.easing.is_spring() {
                 // A spring plays until it settles: its duration follows from its settings.
                 let ms = format!("{:.0} ms", it.easing.seconds(it.duration_ms) * 1000.0);
-                ui.label(egui::RichText::new(ms).font(regular(11.0)).color(t.text_secondary))
+                ui.label(egui::RichText::new(ms).font(regular(text_size::BODY)).color(t.text_secondary))
                     .tip(tr("A spring plays until it settles: its mass, stiffness and damping set how long"));
             } else if let Some(e) =
                 widgets::number_field(ui, Id::unique(("proto_dur", node, k)), Lead::None, Some(f64::from(it.duration_ms)), "ms", 72.0, 10.0)
@@ -1203,7 +1203,7 @@ fn animation_rows(app: &mut FigApp, ui: &mut Ui, node: NodeId, k: usize, it: &In
         let w = ui.available_width();
         let (r, resp) = ui.allocate_exact_size(vec2(w, 72.0), Sense::hover());
         let box_r = Rect::from_min_max(pos2(r.min.x + PAD, r.min.y + 4.0), pos2(r.max.x - PAD, r.max.y - 4.0));
-        ui.painter().rect_filled(box_r, CornerRadius::same(5), t.field);
+        ui.painter().rect_filled(box_r, CornerRadius::same(radius::MEDIUM), t.field);
         let period = it.easing.seconds(it.duration_ms).max(0.05) + CURVE_HOLD;
         let elapsed = curve_play(ui, Id::unique(("proto_curve", node, k)), Id::unique((format!("{:?}", it.easing), it.duration_ms)), resp.hovered());
         let phase = if resp.hovered() || elapsed < period * CURVE_PLAYS {

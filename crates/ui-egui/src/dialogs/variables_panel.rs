@@ -18,7 +18,7 @@ use crate::colorpicker::PickerTarget;
 use crate::i18n::{tr, tr_noop, trf, trn};
 use crate::icons::{self, Icon};
 use crate::right::menu_item;
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets::{self, FieldEdit, Lead};
 
 const SIDEBAR_W: f32 = 200.0;
@@ -319,7 +319,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, open: &mut bool) {
     let mut bar = ui.new_child(UiBuilder::new().max_rect(bar).layout(egui::Layout::right_to_left(egui::Align::Center)));
     // The window lays itself out without item spacing (set by the caller); the buttons in this bar
     // keep the same gap between them as the one between Export and the Close button (#1754).
-    bar.spacing_mut().item_spacing.x = 16.0;
+    bar.spacing_mut().item_spacing.x = space::XL;
     let export = widgets::button(&mut bar, tr("Export…"), false, true);
     crate::right::menu_popup(&export).show(|ui| {
         for (label, format) in [(tr("Variables JSON…"), "json"), (tr("CSS custom properties…"), "css"), (tr("Dart constants for Flutter…"), "dart")]
@@ -333,7 +333,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, open: &mut bool) {
     if widgets::button(&mut bar, tr("Import…"), false, true).on_hover_text(tr("Add or update collections from a variables JSON")).clicked() {
         import_dialog(app);
     }
-    ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, tr("Local variables"), semibold(13.0), t.text);
+    ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, tr("Local variables"), semibold(text_size::LARGE), t.text);
     if widgets::icon_button_at(
         ui,
         Id::unique("vars_close"),
@@ -432,7 +432,7 @@ pub(crate) fn unique(base: &str, taken: impl Fn(&str) -> bool) -> String {
 fn sidebar(app: &mut FigApp, ui: &mut Ui, views: &[View], local: &Variables, st: &mut Editor) {
     let t = Tokens::get(ui.ctx());
     let (hr, _) = ui.allocate_exact_size(vec2(SIDEBAR_W, 40.0), Sense::hover());
-    ui.painter().text(pos2(hr.min.x + 16.0, hr.center().y), Align2::LEFT_CENTER, tr("Collections"), semibold(11.0), t.text_secondary);
+    ui.painter().text(pos2(hr.min.x + 16.0, hr.center().y), Align2::LEFT_CENTER, tr("Collections"), semibold(text_size::BODY), t.text_secondary);
     if widgets::icon_button_at(
         ui,
         Id::unique("vars_add_coll"),
@@ -459,11 +459,11 @@ fn sidebar(app: &mut FigApp, ui: &mut Ui, views: &[View], local: &Variables, st:
 /// A library's heading in the sidebar: its collections follow, read-only.
 fn library_title(ui: &mut Ui, name: &str) {
     let t = Tokens::get(ui.ctx());
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     let (r, resp) = ui.allocate_exact_size(vec2(SIDEBAR_W, 26.0), Sense::hover());
     icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 22.0, r.center().y), vec2(12.0, 12.0)), Icon::Library, t.icon_secondary);
     let name_r = Rect::from_min_max(pos2(r.min.x + 34.0, r.min.y), pos2(r.max.x - 8.0, r.max.y));
-    ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, name, semibold(11.0), t.text_secondary);
+    ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, name, semibold(text_size::BODY), t.text_secondary);
     resp.on_hover_text(tr("Library: its variables are read-only here; edit them in the library file and publish it"));
 }
 
@@ -474,21 +474,21 @@ fn collection_row(app: &mut FigApp, ui: &mut Ui, view: &View, c: &Collection, st
     let r = r.shrink2(vec2(8.0, 1.0));
     let selected = view.is(st.library.as_deref()) && st.collection.as_deref() == Some(c.id.as_str());
     if selected {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.selected_row);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.selected_row);
     } else if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let target = Rename::Collection(c.id.clone());
     let count = view.in_collection(&c.id).count();
-    ui.painter().text(pos2(r.max.x - 8.0, r.center().y), Align2::RIGHT_CENTER, count.to_string(), regular(11.0), t.text_tertiary);
+    ui.painter().text(pos2(r.max.x - 8.0, r.center().y), Align2::RIGHT_CENTER, count.to_string(), regular(text_size::BODY), t.text_tertiary);
     let indent = if view.editable() { 8.0 } else { 26.0 };
     let name_r = Rect::from_min_max(pos2(r.min.x + indent, r.min.y + 4.0), pos2(r.max.x - 32.0, r.max.y - 4.0));
     if view.editable() && st.rename.as_ref() == Some(&target) {
-        if let Some(name) = rename_field(ui, st, &target, &c.name, name_r, regular(11.0)) {
+        if let Some(name) = rename_field(ui, st, &target, &c.name, name_r, regular(text_size::BODY)) {
             app.run("variable.renameCollection", json!({"collection": c.id, "name": name}));
         }
     } else {
-        let font = if selected { semibold(11.0) } else { regular(11.0) };
+        let font = if selected { semibold(text_size::BODY) } else { regular(text_size::BODY) };
         ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, &c.name, font, t.text);
     }
     if resp.clicked() {
@@ -554,18 +554,18 @@ fn group_rows(app: &mut FigApp, ui: &mut Ui, view: &View, coll: &Collection, st:
         let r = r.shrink2(vec2(8.0, 0.0));
         let on = st.group.as_ref() == g;
         if on {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
         } else if resp.hovered() {
-            ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, t.border), StrokeKind::Inside);
+            ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), StrokeKind::Inside);
         }
         let depth = g.map_or(0, |g| g.matches('/').count());
         let x = r.min.x + 20.0 + depth as f32 * 12.0;
         let label = g.map_or(tr("All variables"), |g| g.rsplit('/').next().unwrap_or(g));
         let count = names.iter().filter(|n| g.is_none_or(|g| n.starts_with(&format!("{g}/")))).count();
-        ui.painter().text(pos2(r.max.x - 8.0, r.center().y), Align2::RIGHT_CENTER, count.to_string(), regular(10.0), t.text_tertiary);
+        ui.painter().text(pos2(r.max.x - 8.0, r.center().y), Align2::RIGHT_CENTER, count.to_string(), regular(text_size::SMALL), t.text_tertiary);
         let name_r = Rect::from_min_max(pos2(x, r.min.y + 3.0), pos2(r.max.x - 28.0, r.max.y - 3.0));
         let Some(g) = g else {
-            ui.painter().text(name_r.left_center(), Align2::LEFT_CENTER, label, regular(11.0), t.text_secondary);
+            ui.painter().text(name_r.left_center(), Align2::LEFT_CENTER, label, regular(text_size::BODY), t.text_secondary);
             if resp.clicked() {
                 st.group = None;
             }
@@ -573,11 +573,11 @@ fn group_rows(app: &mut FigApp, ui: &mut Ui, view: &View, coll: &Collection, st:
         };
         let target = Rename::Group(coll.id.clone(), g.clone());
         if view.editable() && st.rename.as_ref() == Some(&target) {
-            if let Some(new) = rename_field(ui, st, &target, label, name_r, regular(11.0)) {
+            if let Some(new) = rename_field(ui, st, &target, label, name_r, regular(text_size::BODY)) {
                 rename_group(app, &members, g, &new, st);
             }
         } else {
-            ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, label, regular(11.0), t.text);
+            ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, label, regular(text_size::BODY), t.text);
         }
         if resp.clicked() {
             st.group = Some(g.clone());
@@ -702,16 +702,16 @@ fn table(app: &mut FigApp, ui: &mut Ui, view: &View, st: &mut Editor) {
         return;
     }
     let Some(coll) = st.collection.as_deref().and_then(|c| view.collection(c)) else {
-        ui.add_space(24.0);
+        ui.add_space(space::XXL);
         ui.horizontal(|ui| {
-            ui.add_space(24.0);
+            ui.add_space(space::XXL);
             ui.vertical(|ui| {
                 widgets::label(
                     ui,
                     tr("Variables store reusable values (colours, numbers, strings, booleans) with modes such as Light and Dark."),
                     t.text_secondary,
                 );
-                ui.add_space(12.0);
+                ui.add_space(space::L);
                 if widgets::button(ui, tr("Create collection"), true, true).clicked() {
                     create_collection(app, view.vars, st);
                 }
@@ -722,7 +722,7 @@ fn table(app: &mut FigApp, ui: &mut Ui, view: &View, st: &mut Editor) {
     // Search.
     let (sr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
     let field = Rect::from_min_size(pos2(sr.min.x + 16.0, sr.center().y - 12.0), vec2(220.0, 24.0));
-    ui.painter().rect_filled(field, CornerRadius::same(5), t.field);
+    ui.painter().rect_filled(field, CornerRadius::same(radius::MEDIUM), t.field);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(field.min.x + 13.0, field.center().y), vec2(12.0, 12.0)), Icon::Search, t.icon_secondary);
     let mut child = ui.new_child(
         UiBuilder::new().max_rect(Rect::from_min_max(pos2(field.min.x + 24.0, field.min.y + 4.0), pos2(field.max.x - 4.0, field.max.y - 4.0))),
@@ -731,7 +731,7 @@ fn table(app: &mut FigApp, ui: &mut Ui, view: &View, st: &mut Editor) {
         egui::TextEdit::singleline(&mut st.query)
             .frame(egui::Frame::NONE)
             .hint_text(tr("Search"))
-            .font(regular(11.0))
+            .font(regular(text_size::BODY))
             .align(egui::Align2::LEFT_CENTER),
     );
     crate::widgets::select_all_on_focus(ui, &r, &st.query);
@@ -743,14 +743,14 @@ fn table(app: &mut FigApp, ui: &mut Ui, view: &View, st: &mut Editor) {
             if widgets::button(&mut bar, tr("Extend collection"), false, true).on_hover_text(tip).clicked() {
                 extend(app, Some(lib), &coll.id, st);
             }
-            bar.add_space(8.0);
+            bar.add_space(space::M);
             Some(trf("From the library \"{name}\": read-only", &[("name", &name)]))
         }
         (None, Some(parent)) => Some(trf("Extends \"{name}\": overridden values are marked", &[("name", &parent.name)])),
         _ => None,
     };
     if let Some(text) = text {
-        bar.add(egui::Label::new(egui::RichText::new(text).font(regular(11.0)).color(t.text_secondary)).truncate());
+        bar.add(egui::Label::new(egui::RichText::new(text).font(regular(text_size::BODY)).color(t.text_secondary)).truncate());
     }
     let q = st.query.trim().to_lowercase();
     let in_group = |v: &Variable| st.group.as_ref().is_none_or(|g| v.name.starts_with(&format!("{g}/")));
@@ -779,14 +779,20 @@ fn table(app: &mut FigApp, ui: &mut Ui, view: &View, st: &mut Editor) {
                 group = Some(g);
                 if !g.is_empty() {
                     let (r, _) = ui.allocate_exact_size(vec2(width, 28.0), Sense::hover());
-                    ui.painter().text(pos2(r.min.x + 16.0, r.center().y + 2.0), Align2::LEFT_CENTER, g, semibold(11.0), t.text_secondary);
+                    ui.painter().text(pos2(r.min.x + 16.0, r.center().y + 2.0), Align2::LEFT_CENTER, g, semibold(text_size::BODY), t.text_secondary);
                 }
             }
             var_row(app, ui, view, coll, v, st, width);
         }
         if list.is_empty() && !q.is_empty() {
             let (r, _) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::hover());
-            ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, tr("No matching variables"), regular(11.0), t.text_secondary);
+            ui.painter().text(
+                pos2(r.min.x + 16.0, r.center().y),
+                Align2::LEFT_CENTER,
+                tr("No matching variables"),
+                regular(text_size::BODY),
+                t.text_secondary,
+            );
         }
         if view.editable() {
             create_row(app, ui, view, coll, st);
@@ -806,27 +812,27 @@ fn header_row(app: &mut FigApp, ui: &mut Ui, view: &View, coll: &Collection, st:
     // An extended collection has the modes of the one it extends.
     let editable = view.editable() && coll.extends.is_none();
     let (r, _) = ui.allocate_exact_size(vec2(width, 32.0), Sense::hover());
-    ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, tr("Name"), regular(11.0), t.text_secondary);
+    ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, tr("Name"), regular(text_size::BODY), t.text_secondary);
     for (i, m) in coll.modes.iter().enumerate() {
         let x = r.min.x + NAME_W + i as f32 * MODE_W;
         let cell = Rect::from_min_max(pos2(x + 4.0, r.min.y + 4.0), pos2(x + MODE_W - 8.0, r.max.y - 4.0));
         let target = Rename::Mode(coll.id.clone(), m.id.clone());
         if editable && st.rename.as_ref() == Some(&target) {
-            if let Some(name) = rename_field(ui, st, &target, &m.name, cell.shrink2(vec2(4.0, 2.0)), regular(11.0)) {
+            if let Some(name) = rename_field(ui, st, &target, &m.name, cell.shrink2(vec2(4.0, 2.0)), regular(text_size::BODY)) {
                 app.run("variable.renameMode", json!({"collection": coll.id, "mode": m.id, "name": name}));
             }
             continue;
         }
         let name_pos = pos2(cell.min.x + 4.0, cell.center().y);
         if !editable {
-            ui.painter().with_clip_rect(cell).text(name_pos, Align2::LEFT_CENTER, &m.name, regular(11.0), t.text_secondary);
+            ui.painter().with_clip_rect(cell).text(name_pos, Align2::LEFT_CENTER, &m.name, regular(text_size::BODY), t.text_secondary);
             continue;
         }
         let resp = ui.interact(cell, Id::unique(("vars_mode", &m.id)), Sense::click());
         if resp.hovered() {
-            ui.painter().rect_filled(cell, CornerRadius::same(4), t.hover);
+            ui.painter().rect_filled(cell, CornerRadius::same(radius::MEDIUM), t.hover);
         }
-        ui.painter().with_clip_rect(cell).text(name_pos, Align2::LEFT_CENTER, &m.name, regular(11.0), t.text_secondary);
+        ui.painter().with_clip_rect(cell).text(name_pos, Align2::LEFT_CENTER, &m.name, regular(text_size::BODY), t.text_secondary);
         if resp.double_clicked() {
             start_rename(st, target.clone());
         }
@@ -896,13 +902,13 @@ fn var_row(app: &mut FigApp, ui: &mut Ui, view: &View, coll: &Collection, v: &Va
     // An inherited variable is named (and deleted) in the collection it extends.
     let inherited = v.extends.is_some();
     if editable && st.rename.as_ref() == Some(&target) {
-        if let Some(name) = rename_field(ui, st, &target, &v.name, name_r, regular(11.0)) {
+        if let Some(name) = rename_field(ui, st, &target, &v.name, name_r, regular(text_size::BODY)) {
             app.run("variable.update", json!({"variable": v.id, "name": name}));
         }
     } else {
         // Grouped names show their last part under the group's header.
         let short = v.name.rsplit('/').next().unwrap_or(&v.name);
-        ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, short, regular(11.0), t.text);
+        ui.painter().with_clip_rect(name_r).text(name_r.left_center(), Align2::LEFT_CENTER, short, regular(text_size::BODY), t.text);
     }
     for (i, m) in coll.modes.iter().enumerate() {
         let x = r.min.x + NAME_W + i as f32 * MODE_W;
@@ -960,12 +966,12 @@ fn kind_glyph(ui: &Ui, vars: &Variables, v: &Variable, coll: &Collection, rect: 
             }
         }
         VariableType::Number => {
-            p.text(rect.center(), Align2::CENTER_CENTER, "#", semibold(12.0), t.icon_secondary);
+            p.text(rect.center(), Align2::CENTER_CENTER, "#", semibold(text_size::MEDIUM), t.icon_secondary);
         }
         VariableType::String => icons::paint(p, rect, Icon::Text, t.icon_secondary),
         VariableType::Boolean => {
             let track = Rect::from_center_size(rect.center(), vec2(14.0, 8.0));
-            p.rect_stroke(track, CornerRadius::same(4), Stroke::new(1.2, t.icon_secondary), StrokeKind::Inside);
+            p.rect_stroke(track, CornerRadius::same(radius::MEDIUM), Stroke::new(1.2, t.icon_secondary), StrokeKind::Inside);
             p.circle_filled(pos2(track.max.x - 4.0, track.center().y), 2.0, t.icon_secondary);
         }
     }
@@ -1000,7 +1006,7 @@ fn value_cell(app: &mut FigApp, ui: &mut Ui, view: &View, v: &Variable, coll: &C
     let hovered = editable && ui.rect_contains_pointer(rect.expand2(vec2(4.0, 6.0)));
     if overridden {
         let mark = Rect::from_min_size(pos2(rect.min.x - 4.0, rect.min.y + 3.0), vec2(2.0, rect.height() - 6.0));
-        ui.painter().rect_filled(mark, CornerRadius::same(1), t.accent);
+        ui.painter().rect_filled(mark, CornerRadius::same(radius::SMALL), t.accent);
         ui.interact(mark.expand2(vec2(2.0, 0.0)), id.with("mark"), Sense::hover())
             .tip(tr("Overridden here (the collection it extends has another value)"));
         if hovered
@@ -1013,11 +1019,11 @@ fn value_cell(app: &mut FigApp, ui: &mut Ui, view: &View, v: &Variable, coll: &C
         let full = view.vars.get_by_id(target).map(|x| x.name.as_str()).unwrap_or(tr("Missing variable"));
         let resp = ui.interact(body, id.with("alias"), if editable { Sense::click() } else { Sense::hover() });
         let resp = if editable { resp.on_hover_text(tr("Change alias")) } else { resp };
-        ui.painter().rect_filled(body, CornerRadius::same(5), t.field);
+        ui.painter().rect_filled(body, CornerRadius::same(radius::MEDIUM), t.field);
         let chip = body.shrink2(vec2(3.0, 3.0));
-        ui.painter().rect_filled(chip, CornerRadius::same(4), t.hover);
+        ui.painter().rect_filled(chip, CornerRadius::same(radius::MEDIUM), t.hover);
         let border = if editable && resp.hovered() { t.border_strong } else { t.border };
-        ui.painter().rect_stroke(chip, CornerRadius::same(4), Stroke::new(1.0, border), StrokeKind::Inside);
+        ui.painter().rect_stroke(chip, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, border), StrokeKind::Inside);
         icons::paint(
             ui.painter(),
             Rect::from_center_size(pos2(chip.min.x + 11.0, chip.center().y), vec2(12.0, 12.0)),
@@ -1025,7 +1031,7 @@ fn value_cell(app: &mut FigApp, ui: &mut Ui, view: &View, v: &Variable, coll: &C
             t.icon_secondary,
         );
         let text_r = Rect::from_min_max(pos2(chip.min.x + 21.0, chip.min.y), pos2(chip.max.x - 4.0, chip.max.y));
-        ui.painter().with_clip_rect(text_r).text(text_r.left_center(), Align2::LEFT_CENTER, full, regular(11.0), t.text);
+        ui.painter().with_clip_rect(text_r).text(text_r.left_center(), Align2::LEFT_CENTER, full, regular(text_size::BODY), t.text);
         if resp.clicked() {
             crate::variable_ui::open_alias(ui, &v.id, mode, v.kind, body.left_bottom());
         }
@@ -1061,13 +1067,13 @@ fn value_cell(app: &mut FigApp, ui: &mut Ui, view: &View, v: &Variable, coll: &C
     }
     match val {
         VariableValue::Color(c) => {
-            ui.painter().rect_filled(body, CornerRadius::same(5), t.field);
+            ui.painter().rect_filled(body, CornerRadius::same(radius::MEDIUM), t.field);
             let sw = Rect::from_center_size(pos2(body.min.x + 13.0, body.center().y), vec2(14.0, 14.0));
             widgets::paint_swatch(ui.painter(), sw, &figcraft_color::Paint::solid(*c));
             let response = ui.interact(sw.expand(3.0), id.with("swatch"), Sense::click()).tip(tr("Edit colour"));
             app.picker_control(PickerTarget::Variable { id: v.id.clone(), mode: mode.to_string() }, &response);
             let hex_r = Rect::from_min_max(pos2(sw.max.x + 8.0, body.min.y + 4.0), pos2(body.max.x - 44.0, body.max.y - 4.0));
-            if let Some(h) = widgets::text_field_inline(ui, id.with("hex"), &c.to_hex(), hex_r, regular(11.0))
+            if let Some(h) = widgets::text_field_inline(ui, id.with("hex"), &c.to_hex(), hex_r, regular(text_size::BODY))
                 && let Some(nc) = figcraft_color::Color::from_hex_or_name(&h)
             {
                 // Six digits (or a colour name) keep the alpha; eight digits set it.
@@ -1110,7 +1116,7 @@ fn value_cell(app: &mut FigApp, ui: &mut Ui, view: &View, v: &Variable, coll: &C
 fn alpha_text(ui: &Ui, c: &figcraft_color::Color, body: Rect) {
     let t = Tokens::get(ui.ctx());
     let pct = format!("{}%", (c.a * 100.0).round());
-    ui.painter().text(pos2(body.max.x - 8.0, body.center().y), Align2::RIGHT_CENTER, pct, regular(11.0), t.text_secondary);
+    ui.painter().text(pos2(body.max.x - 8.0, body.center().y), Align2::RIGHT_CENTER, pct, regular(text_size::BODY), t.text_secondary);
 }
 
 /// A value that only shows (a library's): its swatch and hex for colours, else its text.
@@ -1130,7 +1136,7 @@ fn read_only_value(ui: &Ui, val: &VariableValue, body: Rect) {
 /// `text`.
 fn read_only_cell(ui: &Ui, body: Rect, swatch: Option<figcraft_color::Color>, text: String, alpha: bool) {
     let t = Tokens::get(ui.ctx());
-    ui.painter().rect_filled(body, CornerRadius::same(5), t.field);
+    ui.painter().rect_filled(body, CornerRadius::same(radius::MEDIUM), t.field);
     let mut x = body.min.x + 8.0;
     if let Some(c) = swatch {
         let sw = Rect::from_center_size(pos2(body.min.x + 13.0, body.center().y), vec2(14.0, 14.0));
@@ -1142,13 +1148,13 @@ fn read_only_cell(ui: &Ui, body: Rect, swatch: Option<figcraft_color::Color>, te
     }
     let right = if alpha && swatch.is_some() { 44.0 } else { 4.0 };
     let text_r = Rect::from_min_max(pos2(x, body.min.y), pos2(body.max.x - right, body.max.y));
-    ui.painter().with_clip_rect(text_r).text(text_r.left_center(), Align2::LEFT_CENTER, text, regular(11.0), t.text);
+    ui.painter().with_clip_rect(text_r).text(text_r.left_center(), Align2::LEFT_CENTER, text, regular(text_size::BODY), t.text);
 }
 
 fn create_row(app: &mut FigApp, ui: &mut Ui, view: &View, coll: &Collection, st: &mut Editor) {
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     ui.horizontal(|ui| {
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         let resp = widgets::button(ui, tr("+ Create variable"), false, true);
         crate::right::menu_popup(&resp).show(|ui| {
             for kind in TYPES {
@@ -1171,7 +1177,7 @@ fn create_row(app: &mut FigApp, ui: &mut Ui, view: &View, coll: &Collection, st:
             }
         });
     });
-    ui.add_space(12.0);
+    ui.add_space(space::L);
 }
 
 /// The details of one of this file's variables: name, description, where pickers offer it and
@@ -1189,29 +1195,29 @@ fn details(app: &mut FigApp, ctx: &Context, vars: &Variables, st: &mut Editor) {
         .collapsible(false)
         .resizable(false)
         .default_width(280.0)
-        .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel).inner_margin(egui::Margin::same(16)))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel).inner_margin(crate::theme::margin(space::XL)))
         .show(ctx, |ui| {
             ui.set_width(260.0);
             widgets::label(ui, tr("Name"), t.text_secondary);
             if let Some(n) = widgets::text_field(ui, Id::unique(("var_detail_name", &v.id)), &v.name, 260.0, "") {
                 app.run("variable.update", json!({"variable": v.id, "name": n}));
             }
-            ui.add_space(6.0);
+            ui.add_space(space::S);
             widgets::label(ui, tr("Description"), t.text_secondary);
             if let Some(d) = widgets::text_field(ui, Id::unique(("var_detail_desc", &v.id)), &v.description, 260.0, tr("What it's for")) {
                 app.run("variable.update", json!({"variable": v.id, "description": d}));
             }
-            ui.add_space(6.0);
+            ui.add_space(space::S);
             if widgets::checkbox(ui, v.hidden_from_publishing, tr("Hide from publishing")) {
                 app.run("variable.update", json!({"variable": v.id, "hiddenFromPublishing": !v.hidden_from_publishing}));
             }
             // The names code uses for it per platform (generated CSS uses the Web one).
-            ui.add_space(10.0);
+            ui.add_space(space::M);
             widgets::label(ui, tr("Code syntax"), t.text_secondary);
             for (key, label) in [("WEB", tr_noop("Web")), ("iOS", tr_noop("iOS")), ("ANDROID", tr_noop("Android"))] {
                 ui.horizontal(|ui| {
                     let (lr, _) = ui.allocate_exact_size(vec2(60.0, 24.0), Sense::hover());
-                    ui.painter().text(lr.left_center(), Align2::LEFT_CENTER, tr(label), regular(11.0), t.text);
+                    ui.painter().text(lr.left_center(), Align2::LEFT_CENTER, tr(label), regular(text_size::BODY), t.text);
                     let cur = v.code_syntax.get(key).map_or("", String::as_str);
                     if let Some(n) = widgets::text_field_named(ui, Id::unique(("var_detail_code", key, &v.id)), cur, 192.0, tr(label)) {
                         app.run("variable.update", json!({"variable": v.id, "codeSyntax": {key: n}}));
@@ -1222,7 +1228,7 @@ fn details(app: &mut FigApp, ctx: &Context, vars: &Variables, st: &mut Editor) {
             if scopes.is_empty() {
                 return;
             }
-            ui.add_space(10.0);
+            ui.add_space(space::M);
             widgets::label(ui, tr("Scoping: where pickers offer it"), t.text_secondary);
             // "All" off hides it everywhere; on, from everywhere it fits.
             if widgets::checkbox(ui, v.scopes.is_none(), tr("All supported properties")) {
@@ -1232,7 +1238,7 @@ fn details(app: &mut FigApp, ctx: &Context, vars: &Variables, st: &mut Editor) {
             for (sid, label) in scopes {
                 let checked = on.contains(sid);
                 ui.horizontal(|ui| {
-                    ui.add_space(16.0);
+                    ui.add_space(space::XL);
                     if widgets::checkbox(ui, checked, tr(label)) {
                         let mut list = on.clone();
                         if checked {
@@ -1289,13 +1295,13 @@ fn bulk_details(app: &mut FigApp, ctx: &Context, vars: &Variables, st: &mut Edit
         .collapsible(false)
         .resizable(false)
         .default_width(280.0)
-        .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel).inner_margin(egui::Margin::same(16)))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel).inner_margin(crate::theme::margin(space::XL)))
         .show(ctx, |ui| {
             ui.set_width(260.0);
             if let Some(i) = widgets::segmented_text(ui, &[tr("Details"), tr("Scope")], st.bulk_tab) {
                 st.bulk_tab = i;
             }
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             if st.bulk_tab == 0 {
                 let hidden = tri(&list, |v| v.hidden_from_publishing);
                 if widgets::checkbox_tri(ui, hidden, tr("Hide from publishing")) {
@@ -1323,7 +1329,7 @@ fn bulk_details(app: &mut FigApp, ctx: &Context, vars: &Variables, st: &mut Edit
                 let state = tri(&list, |v| v.in_scope(sid));
                 let clicked = ui
                     .horizontal(|ui| {
-                        ui.add_space(16.0);
+                        ui.add_space(space::XL);
                         widgets::checkbox_tri(ui, state, tr(label))
                     })
                     .inner;

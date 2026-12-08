@@ -1,4 +1,5 @@
 use super::{Context, FigApp, NodeId, RichText, Tokens, json, tr, trn, window};
+use crate::theme::space;
 
 /// The Rename layers dialog's fields.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -61,7 +62,7 @@ pub(super) fn batch_rename_dialog(app: &mut FigApp, ctx: &Context) {
     window(tr("Rename layers"), ctx).id(egui::Id::unique("Rename layers")).open(&mut open).show(ctx, |ui| {
         ui.set_width(320.0);
         ui.label(RichText::new(trn("{n} layers", n, &[])).color(t.text_secondary));
-        ui.add_space(6.0);
+        ui.add_space(space::S);
         let r = ui.add(egui::TextEdit::singleline(&mut b.find).hint_text(tr("Match (empty: the whole name)")).desired_width(300.0));
         crate::widgets::select_all_on_focus(ui, &r, &b.find);
         if crate::widgets::checkbox(ui, b.regex, tr("Regular expression")) {
@@ -81,7 +82,7 @@ pub(super) fn batch_rename_dialog(app: &mut FigApp, ctx: &Context) {
             ui.label(tr("Start ascending from / stop descending at"));
             ui.add(egui::DragValue::new(&mut b.start).range(0..=1_000_000));
         });
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         match &rename {
             Err(e) => {
                 ui.label(RichText::new(e).color(t.danger));
@@ -99,7 +100,7 @@ pub(super) fn batch_rename_dialog(app: &mut FigApp, ctx: &Context) {
                 }
             }
         }
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         ui.horizontal(|ui| {
             cancel = crate::widgets::button(ui, tr("Cancel"), false, true).clicked();
             let enter = to.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));

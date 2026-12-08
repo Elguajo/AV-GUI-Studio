@@ -1,4 +1,5 @@
 use super::{Align2, CornerRadius, Icon, Id, Rect, Sense, Tokens, Ui, icons, pos2, regular, semibold, tr, vec2, widgets};
+use crate::theme::{radius, text_size};
 
 // ---- Font picker ----
 
@@ -187,12 +188,18 @@ pub(crate) fn font_picker(
                         ui.allocate_exact_size(vec2(w, ROW), if matches!(r, PickRow::Family(_)) { Sense::click() } else { Sense::hover() });
                     match r {
                         PickRow::Header(label) => {
-                            ui.painter().text(pos2(rect.min.x + 8.0, rect.center().y), Align2::LEFT_CENTER, *label, semibold(10.5), t.text_secondary);
+                            ui.painter().text(
+                                pos2(rect.min.x + 8.0, rect.center().y),
+                                Align2::LEFT_CENTER,
+                                *label,
+                                semibold(text_size::BODY),
+                                t.text_secondary,
+                            );
                         }
                         PickRow::Family(f) => {
                             let hovered = resp.hovered() || hi == Some(i);
                             if hovered {
-                                ui.painter().rect_filled(rect, CornerRadius::same(5), t.accent);
+                                ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), t.accent);
                             }
                             let col = if hovered { t.accent_on } else { t.text };
                             if current.is_some_and(|c| c.eq_ignore_ascii_case(f)) {
@@ -216,7 +223,7 @@ pub(crate) fn font_picker(
                                     );
                                 }
                                 None => {
-                                    ui.painter().text(pos2(text_min.x, rect.center().y), Align2::LEFT_CENTER, f, regular(12.0), col);
+                                    ui.painter().text(pos2(text_min.x, rect.center().y), Align2::LEFT_CENTER, f, regular(text_size::MEDIUM), col);
                                 }
                             }
                             if resp.clicked() {

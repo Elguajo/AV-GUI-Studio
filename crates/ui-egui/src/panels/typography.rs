@@ -18,7 +18,7 @@ use crate::FigApp;
 use crate::i18n::{tr, tr_noop, trf};
 use crate::icons::{self, Icon};
 use crate::right::{common, menu_item, menu_popup, row};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, regular, semibold, text_size};
 use crate::widgets::{self, FIELD_H, FieldEdit, Lead};
 
 mod axes;
@@ -201,7 +201,7 @@ pub(crate) fn live(app: &mut FigApp, label: &str, cmd: &str, params: Value, done
 pub(crate) fn field_row<R>(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui, f32) -> R) -> R {
     let t = Tokens::get(ui.ctx());
     ui.horizontal(|ui| {
-        ui.add_sized(vec2(110.0, FIELD_H), egui::Label::new(egui::RichText::new(label).font(regular(11.0)).color(t.text)));
+        ui.add_sized(vec2(110.0, FIELD_H), egui::Label::new(egui::RichText::new(label).font(regular(text_size::BODY)).color(t.text)));
         add(ui, ui.available_width())
     })
     .inner

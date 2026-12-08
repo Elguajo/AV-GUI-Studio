@@ -9,6 +9,7 @@ use crate::FigApp;
 use crate::i18n::{tr, tr_noop, trf};
 use crate::icons::{self, Icon};
 use crate::right::{common, menu_check, menu_popup, row};
+use crate::theme::{radius, space};
 use crate::widgets;
 
 /// Section fill presets: light tints that keep dark text readable.
@@ -64,7 +65,7 @@ pub fn status_icon(app: &mut FigApp, ui: &mut Ui, doc: &Document, ids: &[NodeId]
     let resp = ui.interact(rect, ui.scope_id().with("frame_dev_status"), Sense::click()).on_hover_text(tip.clone());
     crate::a11y::menu_button(&resp, &tip, crate::a11y::menu_open(&resp));
     if resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let color = match common(doc, ids, |n| (n.dev_status, n.dev_changed)) {
         Some((DevStatus::ReadyForDev, true)) => t.warning,
@@ -90,15 +91,15 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
     if sections {
         widgets::sublabels(ui, tr("Section color"), None);
         row(ui, 32.0, |ui| {
-            ui.spacing_mut().item_spacing.x = 6.0;
+            ui.spacing_mut().item_spacing.x = space::S;
             let current = common(doc, sel, |n| n.fills.first().and_then(|p| p.solid_color()).map(|c| c.to_hex()));
             for (name, hex) in SECTION_COLORS {
                 let (r, resp) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
                 let c = figcraft_color::Color::from_hex(hex).unwrap_or(figcraft_color::Color::WHITE);
-                ui.painter().rect_filled(r, CornerRadius::same(9), crate::theme::doc_c32(ui.ctx(), c));
+                ui.painter().rect_filled(r, CornerRadius::same(radius::FULL), crate::theme::doc_c32(ui.ctx(), c));
                 let on = current.as_ref().and_then(|c| c.as_ref()).is_some_and(|h| h.eq_ignore_ascii_case(hex.trim_start_matches('#')));
                 let stroke = if on { Stroke::new(2.0, crate::theme::ACCENT) } else { Stroke::new(1.0, t.border) };
-                ui.painter().rect_stroke(r, CornerRadius::same(9), stroke, egui::StrokeKind::Inside);
+                ui.painter().rect_stroke(r, CornerRadius::same(radius::FULL), stroke, egui::StrokeKind::Inside);
                 let name = tr(name);
                 crate::a11y::radio(&resp, name, on);
                 if resp.on_hover_text(name).clicked() {
@@ -121,7 +122,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
     if changed {
         // Changed since marked ready: say why to resolve it (back to Ready for dev).
         row(ui, 32.0, |ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
+            ui.spacing_mut().item_spacing.x = space::M;
             let id = egui::Id::unique(("dev_reason", ids.first().copied()));
             let draft_id = id.with("draft");
             // The typed reason stays a draft until Enter or Resolve: clicking away keeps it.
@@ -158,6 +159,6 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
             }
         });
     }
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     widgets::separator(ui);
 }

@@ -12,6 +12,7 @@ use crate::FigApp;
 use crate::i18n::tr;
 use crate::icons::Icon;
 use crate::right::{CAP_ART_W, cap_art, join_label, menu_item, menu_item_with, menu_popup, row};
+use crate::theme::space;
 use crate::widgets::{self, Edit, FieldEdit, Lead, Rel};
 
 /// Run a point command from a field: typed values are one step, scrubs one step when released.
@@ -86,7 +87,7 @@ fn width_point(app: &mut FigApp, ui: &mut Ui, doc: &Document, ve: &VectorEdit) {
             point_field(app, "vector.edit.widthPoint", e, |v| json!({"index": i, "side": side, "width": v.max(0.0)}));
         }
     });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
 }
 
 /// Draw the selected points' position, dimensions, corner radius, mirroring and per-point
@@ -199,7 +200,7 @@ pub fn points(app: &mut FigApp, ui: &mut Ui, doc: &Document, ve: &VectorEdit) {
             }
         });
     });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
 }
 
 /// The value every item shares, if they all share one.

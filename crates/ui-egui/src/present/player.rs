@@ -10,6 +10,7 @@ use super::{
     ACCENT, Align2, Arc, Color32, CornerRadius, Device, Icon, NodeKind, PresentScale, Presenter, Rect, Sense, Stroke, StrokeKind, Tip, Tokens, Ui,
     icons, pos2, regular, semibold, tr, tr_noop, vec2,
 };
+use crate::theme::{radius, text_size};
 
 /// One frame of the player in `rect`: the top bar, then the prototype (on its device) below.
 /// Returns what the bar asked for (restarting is done here).
@@ -34,7 +35,13 @@ pub(super) fn player(p: &mut Presenter, ui: &mut Ui, rect: Rect, now: f64, chrom
         if !chrome.pane {
             return Some(BarAction::Close);
         }
-        ui.painter().text(area.center(), Align2::CENTER_CENTER, tr("Select a frame to preview it"), regular(12.0), Color32::from_gray(170));
+        ui.painter().text(
+            area.center(),
+            Align2::CENTER_CENTER,
+            tr("Select a frame to preview it"),
+            regular(text_size::MEDIUM),
+            Color32::from_gray(170),
+        );
         return action;
     }
     // Scroll animation (Scroll to).
@@ -164,7 +171,7 @@ fn top_bar(p: &mut Presenter, ui: &mut Ui, bar: Rect, now: f64, chrome: Chrome) 
     let mut x = bar.max.x - if chrome.pane { 6.0 } else { 8.0 };
     for (act, label, icon) in buttons {
         let shown = tr(label);
-        let w = if chrome.pane { 24.0 } else { ui.painter().layout_no_wrap(shown.to_string(), regular(11.5), text).size().x + 16.0 };
+        let w = if chrome.pane { 24.0 } else { ui.painter().layout_no_wrap(shown.to_string(), regular(text_size::MEDIUM), text).size().x + 16.0 };
         let br = Rect::from_min_size(pos2(x - w, bar.center().y - 12.0), vec2(w, 24.0));
         x = br.min.x - if chrome.pane { 2.0 } else { 4.0 };
         let mut resp = ui.interact(br, ui.scope_id().with(("pbar", *label)), Sense::click());
@@ -173,9 +180,9 @@ fn top_bar(p: &mut Presenter, ui: &mut Ui, bar: Rect, now: f64, chrome: Chrome) 
         }
         let on = (*act == BarAction::Comments && p.view.comments) || (*act == BarAction::Inspect && p.view.inspect);
         if on {
-            ui.painter().rect_filled(br, CornerRadius::same(5), t.accent);
+            ui.painter().rect_filled(br, CornerRadius::same(radius::MEDIUM), t.accent);
         } else if resp.hovered() {
-            ui.painter().rect_filled(br, CornerRadius::same(5), hover);
+            ui.painter().rect_filled(br, CornerRadius::same(radius::MEDIUM), hover);
         }
         if *act == BarAction::Comments {
             resp = resp.tip(tr("Show comments (Shift+C)"));
@@ -186,7 +193,7 @@ fn top_bar(p: &mut Presenter, ui: &mut Ui, bar: Rect, now: f64, chrome: Chrome) 
         if chrome.pane {
             icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(br), *icon, if on { t.accent_on } else { t.icon });
         } else {
-            ui.painter().text(br.center(), Align2::CENTER_CENTER, shown, regular(11.5), if on { t.accent_on } else { text });
+            ui.painter().text(br.center(), Align2::CENTER_CENTER, shown, regular(text_size::MEDIUM), if on { t.accent_on } else { text });
         }
         if *act == BarAction::Options {
             let menu = crate::right::menu_popup(&resp).width(220.0).show(|ui| options_menu(p, ui, device, settings.responsive, now));
@@ -200,7 +207,7 @@ fn top_bar(p: &mut Presenter, ui: &mut Ui, bar: Rect, now: f64, chrome: Chrome) 
     let mut lx = bar.min.x + if chrome.pane { 8.0 } else { 12.0 };
     if !chrome.pane {
         let thumb = Rect::from_center_size(pos2(lx + 15.0, bar.center().y), vec2(28.0, 28.0));
-        left.rect_filled(thumb, CornerRadius::same(4), t.field);
+        left.rect_filled(thumb, CornerRadius::same(radius::MEDIUM), t.field);
         if let Some((_, _, tex)) = &p.bar_thumb {
             let size = tex.size_vec2();
             if size.x > 0.0 && size.y > 0.0 {
@@ -217,11 +224,11 @@ fn top_bar(p: &mut Presenter, ui: &mut Ui, bar: Rect, now: f64, chrome: Chrome) 
     if !flows.is_empty() {
         let label = playing.map_or(tr("Flows"), |f| f.name.as_str()).to_owned();
         let tip = playing.map(|f| f.description.trim()).filter(|d| !d.is_empty()).unwrap_or(tr("Flows")).to_string();
-        let galley = left.layout_no_wrap(label, semibold(11.5), text);
+        let galley = left.layout_no_wrap(label, semibold(text_size::MEDIUM), text);
         let fr = Rect::from_min_size(pos2(lx, bar.center().y - 12.0), vec2(galley.size().x + 30.0, 24.0));
         let resp = ui.interact(fr.intersect(left.clip_rect()), ui.scope_id().with("pflows"), Sense::click()).tip(tip);
         if resp.hovered() {
-            left.rect_filled(fr, CornerRadius::same(5), hover);
+            left.rect_filled(fr, CornerRadius::same(radius::MEDIUM), hover);
         }
         left.galley(pos2(fr.min.x + 8.0, fr.center().y - galley.size().y / 2.0), galley, text);
         paint_menu_chevron(&left, fr, t.icon_secondary);
@@ -235,16 +242,16 @@ fn top_bar(p: &mut Presenter, ui: &mut Ui, bar: Rect, now: f64, chrome: Chrome) 
                 let d = f.description.trim();
                 if !d.is_empty() {
                     egui::Frame::NONE.inner_margin(egui::Margin { left: 26, right: 8, top: 0, bottom: 4 }).show(ui, |ui| {
-                        ui.add(egui::Label::new(egui::RichText::new(d).font(regular(10.5)).color(t.text_secondary)).wrap());
+                        ui.add(egui::Label::new(egui::RichText::new(d).font(regular(text_size::BODY)).color(t.text_secondary)).wrap());
                     });
                 }
             }
         });
         lx = fr.max.x + 8.0;
-        left.text(pos2(lx, bar.center().y), Align2::LEFT_CENTER, "/", regular(11.5), dim);
+        left.text(pos2(lx, bar.center().y), Align2::LEFT_CENTER, "/", regular(text_size::MEDIUM), dim);
         lx += 14.0;
     }
-    left.text(pos2(lx, bar.center().y), Align2::LEFT_CENTER, name, regular(11.5), text);
+    left.text(pos2(lx, bar.center().y), Align2::LEFT_CENTER, name, regular(text_size::MEDIUM), text);
     action
 }
 

@@ -9,7 +9,7 @@ use crate::FigApp;
 use crate::a11y;
 use crate::i18n::{self, tr, tr_noop, trf, trn};
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, regular};
+use crate::theme::{Tokens, radius, regular, space, text_size};
 use crate::toolbar::pretty_shortcut;
 
 mod clipboard;
@@ -420,26 +420,32 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
                     plain_row_hover(ui, &resp);
                     a11y::menu_item(&resp, tr("Actions…"), crate::shortcuts::shortcut("app.actions").unwrap_or(""), None);
-                    ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(5), Color32::from_white_alpha(18));
+                    ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(radius::MEDIUM), Color32::from_white_alpha(18));
                     icons::paint(
                         ui.painter(),
                         Rect::from_center_size(pos2(r.min.x + 16.0, r.center().y), vec2(14.0, 14.0)),
                         Icon::Search,
                         t.menu_dim,
                     );
-                    ui.painter().text(pos2(r.min.x + 32.0, r.center().y), Align2::LEFT_CENTER, tr("Actions…"), regular(12.0), t.menu_dim);
+                    ui.painter().text(
+                        pos2(r.min.x + 32.0, r.center().y),
+                        Align2::LEFT_CENTER,
+                        tr("Actions…"),
+                        regular(text_size::MEDIUM),
+                        t.menu_dim,
+                    );
                     ui.painter().text(
                         pos2(r.max.x - 10.0, r.center().y),
                         Align2::RIGHT_CENTER,
                         pretty_shortcut(crate::shortcuts::shortcut("app.actions").unwrap_or("")),
-                        regular(12.0),
+                        regular(text_size::MEDIUM),
                         t.menu_dim,
                     );
                     if resp.clicked() {
                         set_palette(&mut app.ui, true);
                         close = true;
                     }
-                    ui.add_space(6.0);
+                    ui.add_space(space::S);
                     for top in TOP_MENUS {
                         if submenu_at(
                             ui,

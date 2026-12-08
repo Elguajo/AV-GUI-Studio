@@ -1,6 +1,7 @@
 //! Boards in the UI: the timer and voting pill at the top right of a board, and the vote badges on
 //! objects. Everything they change goes through `board.timer` and `board.vote`.
 
+use crate::theme::{Tokens, radius, regular, semibold, space, text_size};
 use std::time::Duration;
 
 use egui::{Align2, Color32, CornerRadius, Rect, RichText, Stroke, Ui, pos2, vec2};
@@ -11,7 +12,6 @@ use serde_json::{Value, json};
 use crate::FigApp;
 use crate::i18n::{tr, tr_noop, trf, trn};
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, regular, semibold};
 use crate::widgets;
 
 const CELL: f32 = 28.0;
@@ -61,16 +61,16 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) {
             egui::Frame::NONE
                 .fill(t.panel)
                 .stroke(Stroke::new(1.0, t.border))
-                .corner_radius(CornerRadius::same(10))
+                .corner_radius(CornerRadius::same(radius::LARGE))
                 .shadow(egui::epaint::Shadow { offset: [0, 2], blur: 12, spread: 0, color: t.shadow })
-                .inner_margin(egui::Margin::same(4))
+                .inner_margin(crate::theme::margin(space::XS))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 2.0;
+                        ui.spacing_mut().item_spacing.x = space::XXS;
                         timer_part(app, ui, timer, now, editable, &t);
-                        ui.add_space(4.0);
+                        ui.add_space(space::XS);
                         ui.separator();
-                        ui.add_space(4.0);
+                        ui.add_space(space::XS);
                         vote_part(app, ui, vote, editable, &t);
                     });
                 });
@@ -96,10 +96,10 @@ fn timer_part(app: &mut FigApp, ui: &mut Ui, timer: Option<BoardTimer>, now: u64
     // As wide as the same clock in zeros: the pill doesn't jitter as the seconds change.
     let text = facilitate::clock(timer.left(now));
     let zeros: String = text.chars().map(|c| if c.is_ascii_digit() { '0' } else { c }).collect();
-    let w = ui.painter().layout_no_wrap(zeros, semibold(13.0), color).size().x;
+    let w = ui.painter().layout_no_wrap(zeros, semibold(text_size::LARGE), color).size().x;
     let (r, _) = ui.allocate_exact_size(vec2(w + 2.0, CELL), egui::Sense::hover());
-    ui.painter().text(r.left_center(), Align2::LEFT_CENTER, text, semibold(13.0), color);
-    ui.add_space(2.0);
+    ui.painter().text(r.left_center(), Align2::LEFT_CENTER, text, semibold(text_size::LARGE), color);
+    ui.add_space(space::XXS);
     if !editable {
         return;
     }
@@ -121,12 +121,12 @@ fn timer_part(app: &mut FigApp, ui: &mut Ui, timer: Option<BoardTimer>, now: u64
 /// The timer button's popover: presets and a custom length.
 fn timer_popup(app: &mut FigApp, anchor: &egui::Response) {
     crate::right::menu_popup(anchor).width(300.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-        ui.spacing_mut().item_spacing = vec2(6.0, 8.0);
-        ui.add_space(2.0);
-        ui.label(RichText::new(tr("Timer")).font(semibold(12.0)));
+        ui.spacing_mut().item_spacing = vec2(space::S, space::M);
+        ui.add_space(space::XXS);
+        ui.label(RichText::new(tr("Timer")).font(semibold(text_size::MEDIUM)));
         let mut start = None;
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.spacing_mut().item_spacing.x = space::XS;
             for m in PRESETS {
                 if widgets::button(ui, &trf("{n} min", &[("n", &m)]), false, true).clicked() {
                     start = Some(m);
@@ -172,8 +172,8 @@ fn vote_part(app: &mut FigApp, ui: &mut Ui, vote: VoteView, editable: bool, t: &
             icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(16.0, 16.0)), Icon::Vote, t.accent_text);
             let hint = tr("Click objects to vote; click your badge to take a vote back");
             resp.on_hover_text(hint);
-            ui.label(RichText::new(trn("{n} votes left", left as usize, &[])).font(regular(12.0)).color(t.text)).on_hover_text(hint);
-            ui.add_space(4.0);
+            ui.label(RichText::new(trn("{n} votes left", left as usize, &[])).font(regular(text_size::MEDIUM)).color(t.text)).on_hover_text(hint);
+            ui.add_space(space::XS);
             if editable && widgets::button(ui, tr("End vote"), true, true).clicked() {
                 app.run("board.vote", json!({"action": "end"}));
             }
@@ -185,9 +185,9 @@ fn vote_part(app: &mut FigApp, ui: &mut Ui, vote: VoteView, editable: bool, t: &
 fn vote_popup(app: &mut FigApp, anchor: &egui::Response) {
     let selected = !app.session.selection().is_empty();
     crate::right::menu_popup(anchor).width(236.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-        ui.spacing_mut().item_spacing.y = 6.0;
-        ui.add_space(2.0);
-        ui.label(RichText::new(tr("Voting session")).font(semibold(12.0)));
+        ui.spacing_mut().item_spacing.y = space::S;
+        ui.add_space(space::XXS);
+        ui.label(RichText::new(tr("Voting session")).font(semibold(text_size::MEDIUM)));
         let (votes_id, on_id) = (egui::Id::unique("board_vote_votes"), egui::Id::unique("board_vote_on"));
         let mut votes: u32 = ui.data(|d| d.get_temp(votes_id)).unwrap_or(3);
         let mut on: usize = ui.data(|d| d.get_temp(on_id)).unwrap_or(0);
@@ -227,7 +227,7 @@ fn results_popup(app: &mut FigApp, anchor: &egui::Response, editable: bool) {
         let pick_id = egui::Id::unique("board_vote_session");
         let pick = ui.data(|d| d.get_temp::<usize>(pick_id)).unwrap_or(0).min(sessions.len().saturating_sub(1));
         let secondary = Tokens::get(ui.ctx()).text_secondary;
-        ui.add_space(2.0);
+        ui.add_space(space::XXS);
         if let Some(p) = results_header(ui, pick, sessions.len(), secondary) {
             ui.data_mut(|d| d.insert_temp(pick_id, p));
         }
@@ -249,16 +249,16 @@ fn results_popup(app: &mut FigApp, anchor: &egui::Response, editable: bool) {
 fn results_header(ui: &mut Ui, pick: usize, count: usize, secondary: Color32) -> Option<usize> {
     let mut step = None;
     ui.horizontal(|ui| {
-        ui.label(RichText::new(tr("Results")).font(semibold(12.0)));
+        ui.label(RichText::new(tr("Results")).font(semibold(text_size::MEDIUM)));
         if count > 1 {
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             // Newest first: "1 of 3" is the last vote, the right arrow goes further back. Both
             // arrows always show (one dimmed at an end), so the count stays put.
             if ui.add_enabled_ui(pick > 0, |ui| widgets::icon_button(ui, Icon::ChevronLeft, tr("A later vote"))).inner {
                 step = pick.checked_sub(1);
             }
             let at = trf("{n} of {total}", &[("n", &(pick + 1)), ("total", &count)]);
-            ui.label(RichText::new(at).font(regular(11.0)).color(secondary));
+            ui.label(RichText::new(at).font(regular(text_size::BODY)).color(secondary));
             if ui.add_enabled_ui(pick + 1 < count, |ui| widgets::icon_button(ui, Icon::ChevronRight, tr("An earlier vote"))).inner {
                 step = Some(pick + 1).filter(|p| *p < count);
             }
@@ -276,12 +276,12 @@ fn result_row(app: &mut FigApp, ui: &mut Ui, row: &facilitate::ResultRow, second
     let full = voters_line(row);
     let shown = widgets::elide(ui, &full, 236.0);
     // Close under its row, apart from the next one.
-    ui.add_space(-8.0);
+    ui.add_space(-space::M);
     let resp = ui.horizontal(|ui| {
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         widgets::label(ui, &shown, secondary);
     });
-    ui.add_space(6.0);
+    ui.add_space(space::S);
     if shown != full {
         resp.response.on_hover_text(full);
     }
@@ -302,7 +302,7 @@ fn voters_line(row: &facilitate::ResultRow) -> String {
 
 /// Clear (while the results are on the board) and Delete (for kept results).
 fn results_footer(app: &mut FigApp, ui: &mut Ui, session: &facilitate::VoteSession) {
-    ui.add_space(4.0);
+    ui.add_space(space::XS);
     ui.horizontal(|ui| {
         if session.on_board
             && widgets::button(ui, tr("Clear results"), false, true)
@@ -335,6 +335,6 @@ pub fn badges(app: &FigApp, painter: &egui::Painter) {
         painter.circle_filled(c + vec2(0.0, 1.0), r + 1.0, Color32::from_black_alpha(40));
         painter.circle_filled(c, r, t.accent);
         painter.circle_stroke(c, r, Stroke::new(1.5, Color32::WHITE));
-        painter.text(c, Align2::CENTER_CENTER, n.to_string(), semibold(11.0), t.accent_on);
+        painter.text(c, Align2::CENTER_CENTER, n.to_string(), semibold(text_size::BODY), t.accent_on);
     }
 }

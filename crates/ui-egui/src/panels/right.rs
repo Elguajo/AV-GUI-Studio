@@ -17,7 +17,7 @@ use crate::i18n::{tr, trf, trn};
 use crate::icons::{self, Icon};
 use crate::list_drag::{ListDrag, move_flags, remove_flags};
 use crate::style_picker::{self, StyleSlot};
-use crate::theme::{COMPONENT, Tokens, regular, semibold};
+use crate::theme::{COMPONENT, Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets::{self, Edit, FIELD_H, FieldEdit, Lead, PAD};
 use crate::{FigApp, RightTab};
 
@@ -118,6 +118,9 @@ impl FigApp {
 
 /// Draw the right panel: people, present and share controls, Design/Prototype tabs and zoom
 /// menu, then route the scroll area to comments, frame presets, design, prototype or inspect.
+/// Room under the panel's last section, so it scrolls clear of the floating toolbar.
+const TOOLBAR_ROOM: f32 = 80.0;
+
 pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     // The panel's edge, drawn here: the frame has no stroke (a stroke counts as margin and would
@@ -131,11 +134,11 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     // Top bar: people (you and the others in a live session), present, share.
     let (top, _) = ui.allocate_exact_size(vec2(w, 48.0), Sense::hover());
     // As wide as its label needs (longer in some languages).
-    let label = ui.painter().layout_no_wrap(tr("Share").to_string(), semibold(11.5), t.accent_on);
+    let label = ui.painter().layout_no_wrap(tr("Share").to_string(), semibold(text_size::MEDIUM), t.accent_on);
     let sw = (label.size().x + 24.0).max(56.0);
     let share = Rect::from_min_size(pos2(top.max.x - 14.0 - sw, top.center().y - 16.0), vec2(sw, 32.0));
     let sresp = ui.interact(share, ui.scope_id().with("share"), Sense::click()).tip(tr("Share: live session, export"));
-    ui.painter().rect_filled(share, CornerRadius::same(6), if sresp.hovered() { t.accent_hover } else { t.accent });
+    ui.painter().rect_filled(share, CornerRadius::same(radius::MEDIUM), if sresp.hovered() { t.accent_hover } else { t.accent });
     ui.painter().galley(share.center() - label.size() / 2.0, label, t.accent_on);
     crate::live::share_popover(app, &sresp);
     // Play presents; its chevron opens the play menu (present, or preview in a pane).
@@ -146,7 +149,7 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     let presp = ui.interact(tri_r, ui.scope_id().with("play"), Sense::click()).tip(format!("{}  {present_keys}", tr("Present")));
     let mresp = ui.interact(chev_r, ui.scope_id().with("play_menu"), Sense::click()).tip(tr("Present or preview"));
     if presp.hovered() || mresp.hovered() {
-        ui.painter().rect_filled(play, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(play, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let tri = Rect::from_center_size(play.center() - vec2(7.0, 0.0), vec2(16.0, 16.0));
     let c = tri.center();
@@ -172,13 +175,13 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     ui.painter().line_segment([tabs.left_top(), tabs.right_top()], Stroke::new(1.0, t.border));
     let mut x = tabs.min.x + 8.0;
     for (tab, label) in [(RightTab::Design, tr("Design")), (RightTab::Prototype, tr("Prototype"))] {
-        let galley = ui.painter().layout_no_wrap(label.into(), semibold(11.0), t.text);
+        let galley = ui.painter().layout_no_wrap(label.into(), semibold(text_size::BODY), t.text);
         let r = Rect::from_min_size(pos2(x, tabs.center().y - 12.0), vec2(galley.size().x + 16.0, 24.0));
         let resp = ui.interact(r, ui.scope_id().with(("rtab", label)), Sense::click());
         let active = app.ui.right_tab == tab;
         a11y::tab(&resp, label, active);
         if active {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         ui.painter().galley(pos2(r.min.x + 8.0, r.center().y - galley.size().y / 2.0), galley, if active { t.text } else { t.text_secondary });
         if resp.clicked() {
@@ -197,9 +200,15 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     let value = if a11y::active(&zresp.ctx) { format!("{}%", (zoom * 100.0).round()) } else { String::new() };
     a11y::combo(&zresp, tr("Zoom"), &value, a11y::menu_open(&zresp));
     if zresp.hovered() {
-        ui.painter().rect_filled(zr, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(zr, CornerRadius::same(radius::MEDIUM), t.hover);
     }
-    ui.painter().text(pos2(zr.min.x + 6.0, zr.center().y), Align2::LEFT_CENTER, format!("{}%", (zoom * 100.0).round()), regular(11.0), t.text);
+    ui.painter().text(
+        pos2(zr.min.x + 6.0, zr.center().y),
+        Align2::LEFT_CENTER,
+        format!("{}%", (zoom * 100.0).round()),
+        regular(text_size::BODY),
+        t.text,
+    );
     icons::paint(ui.painter(), Rect::from_center_size(pos2(zr.max.x - 9.0, zr.center().y), vec2(10.0, 10.0)), Icon::Chevron, t.icon_secondary);
     menu_popup(&zresp).width(200.0).show(|ui| {
         for (label, cmd) in [
@@ -241,10 +250,10 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     });
     ui.painter().line_segment([tabs.left_bottom(), tabs.right_bottom()], Stroke::new(1.0, t.border));
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+        ui.spacing_mut().item_spacing = vec2(space::M, 0.0);
         if app.session.tool.tool == figcraft_engine::ToolId::Comment {
             crate::comments::panel(app, ui);
-            ui.add_space(80.0);
+            ui.add_space(TOOLBAR_ROOM);
             return;
         }
         match app.ui.right_tab {
@@ -254,7 +263,7 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
             RightTab::Prototype => crate::proto_panel::prototype(app, ui),
             RightTab::Inspect => inspect(app, ui),
         }
-        ui.add_space(80.0);
+        ui.add_space(TOOLBAR_ROOM);
         a11y::scroll_focus(&mut app.ui.nav, ui);
     });
 }
@@ -344,7 +353,8 @@ fn page_section(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
             widgets::paint_field(ui, Id::unique("pagebg_swatch"), Id::unique("pagebg_a"), &p, ui.available_width(), |child, text_r| {
                 // A typed colour keeps the page's opacity unless it carries one: 4 or 8 hex digits
                 // (`FF000080`; `FF0000FF` asks for opaque).
-                if let Some(h) = widgets::text_field_inline(child, Id::unique("pagebg"), &bg.to_hex(), text_r.shrink2(vec2(0.0, 4.0)), regular(11.0))
+                if let Some(h) =
+                    widgets::text_field_inline(child, Id::unique("pagebg"), &bg.to_hex(), text_r.shrink2(vec2(0.0, 4.0)), regular(text_size::BODY))
                     && let Some(c) = figcraft_color::Color::from_hex_or_name(&h)
                 {
                     let digits = h.trim().trim_start_matches('#');
@@ -478,8 +488,8 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
         92.0
     };
     let elided = is_frame || is_group || named.is_some();
-    let shown = if elided { widgets::elide_font(ui, &label, max_label_width, semibold(13.0)) } else { label.clone() };
-    let text_width = || ui.painter().layout_no_wrap(shown.clone(), semibold(13.0), t.text).size().x;
+    let shown = if elided { widgets::elide_font(ui, &label, max_label_width, semibold(text_size::LARGE)) } else { label.clone() };
+    let text_width = || ui.painter().layout_no_wrap(shown.clone(), semibold(text_size::LARGE), t.text).size().x;
     let label_width = match named {
         Some(_) => text_width() + 38.0,
         None if elided => text_width() + 28.0,
@@ -489,7 +499,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
     let lr = flip(lr_ltr);
     let resp = ui.interact(lr, ui.scope_id().with("typedd"), Sense::click());
     if resp.hovered() {
-        ui.painter().rect_filled(lr, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(lr, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let resp = label_hover(resp, named.map(|(n, _)| n), &shown, &label);
     // The component icon at the label's start, the text after it: from the right when mirrored.
@@ -502,7 +512,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
         None => lr.min.x + 8.0,
     };
     let align = if rtl { Align2::RIGHT_CENTER } else { Align2::LEFT_CENTER };
-    let label_rect = ui.painter().text(pos2(fx(text_x), lr.center().y), align, &shown, semibold(13.0), t.text);
+    let label_rect = ui.painter().text(pos2(fx(text_x), lr.center().y), align, &shown, semibold(text_size::LARGE), t.text);
     if is_frame || is_group {
         let chevron_x = if rtl { label_rect.left() - 8.0 } else { label_rect.right() + 8.0 };
         icons::paint(ui.painter(), Rect::from_center_size(pos2(chevron_x, lr.center().y), vec2(10.0, 10.0)), Icon::Chevron, t.icon_secondary);
@@ -515,7 +525,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
         let sr = flip(sr_ltr);
         let sresp = ui.interact(sr, ui.scope_id().with("swap_orient"), Sense::click()).tip(tr("Swap orientation"));
         if sresp.hovered() {
-            ui.painter().rect_filled(sr, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(sr, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         icons::paint(ui.painter(), crate::widgets::icon_glyph_rect(sr), Icon::Rotate, t.icon);
         if sresp.clicked() {
@@ -539,7 +549,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
                 for (c, name, pw, ph) in figcraft_engine::cmd::create::FRAME_PRESETS {
                     if *c != cat {
                         cat = c;
-                        ui.label(egui::RichText::new(tr(c)).font(semibold(11.0)).color(t.text_secondary));
+                        ui.label(egui::RichText::new(tr(c)).font(semibold(text_size::BODY)).color(t.text_secondary));
                     }
                     if menu_item(ui, name, &format!("{}×{}", pw, ph)) {
                         app.set_props(&ids, json!({"width": pw, "height": ph}));
@@ -566,7 +576,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
         let tip = if cmd == "bool.union" { label } else { crate::shortcuts::tip(label, cmd) };
         let bresp = ui.interact(br, ui.scope_id().with(("qa", cmd)), Sense::click()).tip(tip);
         if bresp.hovered() {
-            ui.painter().rect_filled(br, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(br, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         // The boolean button shows the operation in use.
         let icon = match (cmd, current) {
@@ -615,7 +625,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
             // Wide enough for the longest translated label (the rows grow with it, the menu never clips).
             let widest = entries
                 .iter()
-                .map(|(_, l)| ui.painter().layout_no_wrap(l.to_string(), regular(11.5), Color32::PLACEHOLDER).size().x)
+                .map(|(_, l)| ui.painter().layout_no_wrap(l.to_string(), regular(text_size::MEDIUM), Color32::PLACEHOLDER).size().x)
                 .fold(0.0f32, f32::max);
             menu_popup(&bresp).width(menu::menu_row_width(widest, 0.0).ceil().max(160.0)).show(|ui| {
                 for (c, label) in &entries {
@@ -660,7 +670,7 @@ fn position(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, shown: &Arc<Docu
     ui.add_enabled_ui(!nested, |ui| position_fields(app, ui, doc, sel))
         .response
         .on_disabled_hover_text(tr("Layers in an instance take their position from the main component"));
-    ui.add_space(8.0);
+    ui.add_space(space::M);
 }
 
 /// What the position fields show of the selection (`None`: mixed), kept like [`in_instance`].
@@ -966,7 +976,7 @@ fn arc_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) ->
         let e = field(app, ui, "arcInner", Icon::ArcRatio, tr("Arc ratio"), ratio, "%");
         app.field(&ids, "arcInner", e, |v| json!((v / 100.0).clamp(0.0, 0.99)));
     });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     true
 }
 
@@ -1002,7 +1012,7 @@ fn points_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId])
             app.field(&ids, "innerRadius", e, |v| json!((v / 100.0).clamp(0.001, 1.0)));
         }
     });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     true
 }
 

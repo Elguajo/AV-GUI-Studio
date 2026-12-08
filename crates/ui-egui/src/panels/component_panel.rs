@@ -24,7 +24,7 @@ use crate::i18n::{tr, tr_noop, trn};
 use crate::icons::{self, Icon};
 use crate::list_drag::ListDrag;
 use crate::right::{menu_item, menu_popup, row, row_rect};
-use crate::theme::{COMPONENT, Tokens, semibold};
+use crate::theme::{COMPONENT, Tokens, semibold, space, text_size};
 use crate::widgets;
 
 /// Entry point (called from the Design panel header for every selection).
@@ -84,7 +84,7 @@ fn description_ui(app: &mut FigApp, ui: &mut Ui, id: NodeId, description: &str) 
     {
         app.run("node.set", json!({"id": id, "props": {"description": new.chars().take(10_000).collect::<String>()}}));
     }
-    ui.add_space(8.0);
+    ui.add_space(space::M);
 }
 
 /// Local components (and component sets, not their variants), for swap menus: (id, label), page
@@ -127,7 +127,7 @@ fn header_with_plus(ui: &mut Ui, title: &str, tip: &str) -> egui::Response {
     let t = Tokens::get(ui.ctx());
     let mut plus = None;
     row(ui, 36.0, |ui| {
-        ui.label(egui::RichText::new(title).font(semibold(11.0)).color(t.text));
+        ui.label(egui::RichText::new(title).font(semibold(text_size::BODY)).color(t.text));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             plus = Some(icons::button(ui, Icon::Plus, 24.0, false, tip));
         });
@@ -154,7 +154,7 @@ fn slot_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, slot: NodeId, nam
     let comps = local_components(app, ui, doc);
     widgets::separator(ui);
     row(ui, 36.0, |ui| {
-        ui.label(egui::RichText::new(tr("Slot")).font(semibold(11.0)).color(t.text));
+        ui.label(egui::RichText::new(tr("Slot")).font(semibold(text_size::BODY)).color(t.text));
     });
     row(ui, 32.0, |ui| {
         prop_label(ui, name, Icon::Slot);
@@ -176,7 +176,7 @@ fn slot_fill(app: &mut FigApp, ui: &mut Ui, doc: &Document, slot: NodeId, prefer
     let resp = widgets::dropdown(ui, &label, w, Some(Icon::Slot)).on_hover_text(tr("Add content to this slot"));
     menu_popup(&resp).width(w.max(200.0)).show(|ui| {
         let insert = |app: &mut FigApp, c: NodeId| app.run("instance.slotInsert", json!({"id": slot, "component": c.0}));
-        let heading = |ui: &mut Ui, text: &str| ui.label(egui::RichText::new(text).font(semibold(11.0)).color(t.text_secondary));
+        let heading = |ui: &mut Ui, text: &str| ui.label(egui::RichText::new(text).font(semibold(text_size::BODY)).color(t.text_secondary));
         if !preferred.is_empty() {
             heading(ui, tr("Preferred"));
             for c in preferred.iter().filter(|c| doc.contains(**c)) {
@@ -394,7 +394,7 @@ fn properties_ui(app: &mut FigApp, ui: &mut Ui, doc: &Document, owner: NodeId, v
                 tr("Offered first when swapping the instance (any component is allowed)")
             };
             row(ui, 30.0, |ui| {
-                ui.add_space(22.0);
+                ui.add_space(space::XXL);
                 let label = match preferred.len() {
                     0 => tr("No preferred components").to_string(),
                     k => trn("{n} preferred components", k, &[]),
@@ -432,7 +432,7 @@ fn bind_ui(app: &mut FigApp, ui: &mut Ui, doc: &Document, n: &Node) {
     let defs = prop_list(doc, comp);
     widgets::separator(ui);
     row(ui, 36.0, |ui| {
-        ui.label(egui::RichText::new(tr("Component property")).font(semibold(11.0)).color(t.text));
+        ui.label(egui::RichText::new(tr("Component property")).font(semibold(text_size::BODY)).color(t.text));
     });
     for field in bind_fields(n) {
         bind_row(app, ui, n, &defs, field);
@@ -539,7 +539,7 @@ fn slot_name_row(app: &mut FigApp, ui: &mut Ui, n: &Node) {
     let Some((mut name, mut focus)) = ui.data(|d| d.get_temp::<(String, bool)>(id)) else { return };
     let mut open = !n.prop_refs.contains_key("slot");
     row(ui, 32.0, |ui| {
-        ui.add_space(22.0);
+        ui.add_space(space::XXL);
         let w = (ui.available_width() - 96.0).max(60.0);
         let field = id.with("field");
         // Asked for until it has it: the click that picked Make slot takes the focus away again.
@@ -579,7 +579,7 @@ fn overrides_ui(app: &mut FigApp, ui: &mut Ui, n: &Node) {
     }
     widgets::separator(ui);
     row(ui, 36.0, |ui| {
-        ui.label(egui::RichText::new(tr("Overrides")).font(semibold(11.0)).color(t.text));
+        ui.label(egui::RichText::new(tr("Overrides")).font(semibold(text_size::BODY)).color(t.text));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if icons::button(ui, Icon::Reset, 24.0, false, tr("Reset all overrides on this layer")).clicked() {
                 app.run("component.resetOverride", json!({"id": n.id}));
@@ -639,7 +639,7 @@ fn instance_ui(app: &mut FigApp, ui: &mut Ui, doc: &Document, n: &Node) {
     let nested = inside_instance(doc, id);
     widgets::separator(ui);
     row(ui, 36.0, |ui| {
-        ui.label(egui::RichText::new(if nested { tr("Nested instance") } else { tr("Instance") }).font(semibold(11.0)).color(t.text));
+        ui.label(egui::RichText::new(if nested { tr("Nested instance") } else { tr("Instance") }).font(semibold(text_size::BODY)).color(t.text));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let more = icons::button(ui, Icon::Dots, 24.0, false, tr("More instance actions"));
             menu_popup(&more).width(220.0).show(|ui| {
@@ -700,9 +700,9 @@ fn instance_ui(app: &mut FigApp, ui: &mut Ui, doc: &Document, n: &Node) {
     if let Some(d) = desc {
         ui.horizontal(|ui| {
             ui.add_space(crate::widgets::PAD);
-            ui.add(egui::Label::new(egui::RichText::new(d).font(crate::theme::regular(11.0)).color(t.text_secondary)).wrap());
+            ui.add(egui::Label::new(egui::RichText::new(d).font(crate::theme::regular(text_size::BODY)).color(t.text_secondary)).wrap());
         });
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
     }
     // A nested instance inside a main component can expose its properties on the main's instances.
     if nested_in_main(doc, id) {
@@ -720,7 +720,7 @@ fn instance_ui(app: &mut FigApp, ui: &mut Ui, doc: &Document, n: &Node) {
             row(ui, 28.0, |ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
                 icons::paint(ui.painter(), r, Icon::Instance, crate::theme::COMPONENT);
-                ui.label(egui::RichText::new(&cn.name).font(semibold(11.0)).color(t.text));
+                ui.label(egui::RichText::new(&cn.name).font(semibold(text_size::BODY)).color(t.text));
             });
             instance_props(app, ui, doc, cn, &comps);
         }
@@ -919,7 +919,7 @@ fn comp_search<'a>(ui: &mut Ui, field: Id, width: f32, opened: bool, groups: Com
             .event_filter(egui::EventFilter { horizontal_arrows: true, vertical_arrows: true, tab: false, escape: true })
             .hint_text(tr("Search"))
             .desired_width(ui.available_width())
-            .font(crate::theme::regular(11.5)),
+            .font(crate::theme::regular(text_size::MEDIUM)),
     );
     widgets::select_all_on_focus(ui, &r, &q);
     if opened {
@@ -961,7 +961,7 @@ fn comp_rows(ui: &mut Ui, found: &CompSearch, checked: &impl Fn(NodeId) -> bool)
     let mut k = 0;
     for (heading, comps) in &found.groups {
         if let Some(h) = heading {
-            ui.label(egui::RichText::new(*h).font(semibold(11.0)).color(t.text_secondary));
+            ui.label(egui::RichText::new(*h).font(semibold(text_size::BODY)).color(t.text_secondary));
         }
         for (c, name) in comps {
             let lit = found.hi == Some(k);
@@ -985,7 +985,7 @@ fn prop_label(ui: &mut Ui, name: &str, icon: Icon) {
     let (r, resp) = ui.allocate_exact_size(vec2(84.0, 20.0), Sense::hover());
     icons::paint(ui.painter(), egui::Rect::from_min_size(egui::pos2(r.min.x, r.center().y - 6.0), vec2(12.0, 12.0)), icon, t.icon_secondary);
     let shown = widgets::elide(ui, name, r.width() - 18.0);
-    let g = ui.painter().layout_no_wrap(shown.clone(), crate::theme::regular(11.0), t.text_secondary);
+    let g = ui.painter().layout_no_wrap(shown.clone(), crate::theme::regular(text_size::BODY), t.text_secondary);
     ui.painter().galley(egui::pos2(r.min.x + 18.0, r.center().y - g.size().y / 2.0), g, t.text_secondary);
     if shown != name {
         resp.on_hover_text(name);

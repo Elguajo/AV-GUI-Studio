@@ -9,7 +9,7 @@ use serde_json::json;
 use crate::FigApp;
 use crate::a11y;
 use crate::board_bar::{Mark, divider, paint_choice, place};
-use crate::theme::{Tokens, semibold};
+use crate::theme::{Tokens, radius, semibold, text_size};
 
 const HEIGHT: f32 = 40.0;
 const CELL: f32 = 28.0;
@@ -22,7 +22,7 @@ const PAD: f32 = 8.0;
 fn width(ctx: &egui::Context, m: &MenuItem) -> f32 {
     match m.kind {
         MenuKind::Color => m.options.len() as f32 * (SWATCH + GAP),
-        _ => ctx.fonts_mut(|f| f.layout_no_wrap(m.label.clone(), semibold(11.0), egui::Color32::WHITE).size().x) + PAD * 2.0 + GAP,
+        _ => ctx.fonts_mut(|f| f.layout_no_wrap(m.label.clone(), semibold(text_size::BODY), egui::Color32::WHITE).size().x) + PAD * 2.0 + GAP,
     }
 }
 
@@ -51,9 +51,9 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
         let (rect, _) = ui.allocate_exact_size(size, Sense::click());
         a11y::container_bounds(ui, rect);
         let p = ui.painter();
-        p.rect_filled(rect.expand(2.0).translate(vec2(0.0, 1.0)), CornerRadius::same(12), egui::Color32::from_black_alpha(18));
-        p.rect_filled(rect, CornerRadius::same(10), t.panel);
-        p.rect_stroke(rect, CornerRadius::same(10), Stroke::new(1.0, t.border), StrokeKind::Inside);
+        p.rect_filled(rect.expand(2.0).translate(vec2(0.0, 1.0)), CornerRadius::same(radius::LARGE + 2), egui::Color32::from_black_alpha(18));
+        p.rect_filled(rect, CornerRadius::same(radius::LARGE), t.panel);
+        p.rect_stroke(rect, CornerRadius::same(radius::LARGE), Stroke::new(1.0, t.border), StrokeKind::Inside);
         let cy = rect.center().y;
         let mut x = rect.min.x + 8.0;
         for (i, (m, wd)) in menu.iter().zip(&widths).enumerate() {
@@ -79,9 +79,9 @@ fn item(ui: &mut Ui, t: &Tokens, m: &MenuItem, x: f32, cy: f32, wd: f32) -> Opti
             let on = m.value.as_ref() == Some(hex);
             a11y::toggle(&resp, &tip, on);
             if on {
-                ui.painter().rect_stroke(r.expand(2.5), CornerRadius::same(6), Stroke::new(1.5, t.text), StrokeKind::Inside);
+                ui.painter().rect_stroke(r.expand(2.5), CornerRadius::same(radius::MEDIUM), Stroke::new(1.5, t.text), StrokeKind::Inside);
             } else if resp.hovered() {
-                ui.painter().rect_filled(r.expand(2.0), CornerRadius::same(6), t.hover);
+                ui.painter().rect_filled(r.expand(2.0), CornerRadius::same(radius::MEDIUM), t.hover);
             }
             if let Some(c) = figcraft_color::Color::from_hex(hex) {
                 paint_choice(ui.painter(), r, &Mark::Color(c), t.icon);
@@ -107,7 +107,7 @@ fn item(ui: &mut Ui, t: &Tokens, m: &MenuItem, x: f32, cy: f32, wd: f32) -> Opti
     } else {
         egui::Color32::TRANSPARENT
     };
-    ui.painter().rect_filled(r, CornerRadius::same(5), bg);
-    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, &m.label, semibold(11.0), if on { t.accent_on } else { t.text });
+    ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), bg);
+    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, &m.label, semibold(text_size::BODY), if on { t.accent_on } else { t.text });
     resp.clicked().then(|| if m.kind == MenuKind::Toggle { json!(!m.checked) } else { serde_json::Value::Null })
 }

@@ -3,6 +3,7 @@ use super::{
     Align2, CornerRadius, FIELD_H, FieldEdit, FigApp, Id, LetterSpacing, LineHeight, MIXED, NodeId, Rect, Sense, Stroke, StrokeKind, Tokens, Ui,
     Value, VariableType, commit_text, json, live, pos2, regular, tr, trim_num, vec2, widgets,
 };
+use crate::theme::{radius, text_size};
 
 /// Line height, letter spacing or paragraph spacing: property, field id, glyph and tooltip.
 pub(super) struct SpacingField {
@@ -99,11 +100,11 @@ fn lead_field(ui: &mut Ui, id: Id, glyph: LeadGlyph, value: &str, width: f32, ti
     let mut editing: Option<String> = ui.data(|d| d.get_temp(editing_id));
     let resp = ui.interact(rect, id.with("click"), Sense::click()).on_hover_text(tip);
     crate::a11y::text(&resp, tip, value);
-    ui.painter().rect_filled(rect, CornerRadius::same(5), t.field);
+    ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), t.field);
     if editing.is_some() {
-        ui.painter().rect_stroke(rect, CornerRadius::same(5), Stroke::new(1.0, crate::theme::ACCENT), StrokeKind::Inside);
+        ui.painter().rect_stroke(rect, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, crate::theme::ACCENT), StrokeKind::Inside);
     } else if resp.hovered() {
-        ui.painter().rect_stroke(rect, CornerRadius::same(5), Stroke::new(1.0, t.field_hover_border), StrokeKind::Inside);
+        ui.painter().rect_stroke(rect, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.field_hover_border), StrokeKind::Inside);
     }
     paint_lead(ui.painter(), lead, glyph, t.icon_secondary);
     let started = editing.is_none() && resp.clicked();
@@ -119,7 +120,7 @@ fn lead_field(ui: &mut Ui, id: Id, glyph: LeadGlyph, value: &str, width: f32, ti
                 egui::TextEdit::singleline(&mut text)
                     .id(id.with("te"))
                     .frame(egui::Frame::NONE)
-                    .font(regular(11.0))
+                    .font(regular(text_size::BODY))
                     .align(Align2::LEFT_CENTER)
                     .desired_width(text_rect.width() - 6.0),
             );
@@ -139,7 +140,7 @@ fn lead_field(ui: &mut Ui, id: Id, glyph: LeadGlyph, value: &str, width: f32, ti
         }
         None => {
             let col = if value == tr(MIXED) { t.text_tertiary } else { t.text };
-            ui.painter().text(pos2(text_rect.min.x + 2.0, rect.center().y), Align2::LEFT_CENTER, value, regular(11.0), col);
+            ui.painter().text(pos2(text_rect.min.x + 2.0, rect.center().y), Align2::LEFT_CENTER, value, regular(text_size::BODY), col);
         }
     }
     out

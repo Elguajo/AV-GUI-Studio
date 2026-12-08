@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::FigApp;
 use crate::i18n::{tr, trn, try_tr};
-use crate::theme::{Tokens, regular};
+use crate::theme::{Tokens, regular, space, text_size};
 
 /// A report stays small even when a damaged input produces many or very long notes.
 pub const MAX_NOTES: usize = 500;
@@ -151,7 +151,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
         if !counts.is_empty() {
             ui.label(counts.join(" · "));
         }
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         if report.notes.is_empty() {
             ui.label(tr("No compatibility warnings reported"));
         } else {
@@ -161,13 +161,13 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
                     "AV GUI Studio doesn't support every feature of these files yet. The notes list what was left out or changed in the imported copy; the original file is unchanged.",
                 ))
                 .color(t.text_secondary)
-                .font(regular(11.0)),
+                .font(regular(text_size::BODY)),
             );
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             egui::ScrollArea::vertical().id_salt("import_report_notes").max_height(260.0).show(ui, |ui| {
                 for note in &report.shown {
                     ui.label(note);
-                    ui.add_space(4.0);
+                    ui.add_space(space::XS);
                 }
             });
         }
@@ -175,7 +175,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
         if omitted > 0 {
             ui.label(trn("{n} more notes omitted from this report", omitted, &[]));
         }
-        ui.add_space(12.0);
+        ui.add_space(space::L);
         close_clicked = crate::widgets::button(ui, tr("Close"), true, true).clicked();
     });
     if !open || close_clicked {

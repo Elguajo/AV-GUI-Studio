@@ -9,7 +9,7 @@ use figcraft_doc::{Document, NodeId, NodeKind};
 use figcraft_engine::gui_studio_extron::control_ids;
 
 use super::FigApp;
-use crate::theme::semibold;
+use crate::theme::{radius, semibold, text_size};
 
 /// Inset from the control's corner, and the gap to a control a badge sits above.
 const INSET: f32 = 3.0;
@@ -34,12 +34,12 @@ pub(super) fn draw(app: &FigApp, painter: &egui::Painter, view: &figcraft_engine
         if !control.expand(24.0).intersects(app.canvas.rect) {
             continue;
         }
-        let galley = painter.layout_no_wrap(b.id.to_string(), semibold(10.0), Color32::WHITE);
+        let galley = painter.layout_no_wrap(b.id.to_string(), semibold(text_size::SMALL), Color32::WHITE);
         let size = vec2(galley.size().x + 8.0, galley.size().y + 2.0);
         let captions: Vec<Rect> = b.captions.iter().map(|r| screen_rect(app, *r)).collect();
         let at = place(control, size, &captions);
         let r = Rect::from_min_size(at, size);
-        painter.rect_filled(r, CornerRadius::same(3), fill);
+        painter.rect_filled(r, CornerRadius::same(radius::SMALL), fill);
         painter.galley(r.center() - galley.size() / 2.0, galley, Color32::WHITE);
     }
 }

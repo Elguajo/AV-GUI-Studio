@@ -16,7 +16,7 @@ use crate::FigApp;
 use crate::i18n::{tr, tr_noop, trf, trn};
 use crate::icons::{self, Icon};
 use crate::right::{common, menu_popup, menu_row, row};
-use crate::theme::{Tokens, regular};
+use crate::theme::{Tokens, radius, regular, space, text_size};
 use crate::widgets::{self, FIELD_H};
 
 /// Re-render the preview at most this often (seconds) while the document changes.
@@ -89,7 +89,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, sel: &[NodeId
 fn setting_row(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], i: usize, e: &ExportSetting, text: bool, file: ColorProfile) {
     row(ui, 32.0, |ui| {
         // Tighter spacing so the advanced options and remove buttons fit beside the fields.
-        ui.spacing_mut().item_spacing.x = 4.0;
+        ui.spacing_mut().item_spacing.x = space::XS;
         let (format_w, button, gap) = (54.0, 22.0, ui.spacing().item_spacing.x);
         let size_w = e.format.is_raster().then_some(52.0);
         let suffix_w = (ui.available_width() - size_w.map_or(0.0, |w| w + gap) - format_w - button * 2.0 - gap * 3.0).max(32.0);
@@ -182,7 +182,7 @@ fn advanced_options(ui: &mut Ui, e: &ExportSetting, text: bool, file: ColorProfi
     }
     if e.format == ExportFormat::VectorDrawable {
         option(ui, "svgIdAttribute", e.svg_id_attribute, tr("Include id attribute"));
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         widgets::label(ui, tr("Compatibility"), Tokens::get(ui.ctx()).text_secondary);
         for (mode, label) in VD_COMPAT {
             let on = e.vd_compat == mode;
@@ -192,7 +192,7 @@ fn advanced_options(ui: &mut Ui, e: &ExportSetting, text: bool, file: ColorProfi
         }
     }
     if e.format.is_raster() {
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         widgets::label(ui, tr("Color profile"), Tokens::get(ui.ctx()).text_secondary);
         for p in ExportColorProfile::ALL {
             let on = e.color_profile == p;
@@ -221,9 +221,9 @@ fn print_row(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], i: usize, p: &PrintS
         let open = egui::Popup::is_id_open(ui.ctx(), open_id);
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), FIELD_H), Sense::click());
         if resp.hovered() || open {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
         }
-        let label = ui.painter().layout(print_summary(p), regular(11.0), t.text_secondary, r.width() - 32.0);
+        let label = ui.painter().layout(print_summary(p), regular(text_size::BODY), t.text_secondary, r.width() - 32.0);
         ui.painter().galley(pos2(r.min.x + 8.0, r.center().y - label.size().y / 2.0), label, t.text_secondary);
         icons::paint(ui.painter(), Rect::from_center_size(pos2(r.max.x - 12.0, r.center().y), vec2(14.0, 14.0)), Icon::Dots, t.icon_secondary);
         egui::Popup::from_toggle_button_response(&resp.on_hover_text(tr("PDF print settings")))
@@ -324,7 +324,7 @@ fn preview(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId) {
     row(ui, 28.0, |ui| {
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), FIELD_H), Sense::click());
         if resp.hovered() {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         let rtl = crate::widgets::rtl(ui);
         let icon = match (open, rtl) {
@@ -335,7 +335,7 @@ fn preview(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId) {
         let x = |at: f32| crate::widgets::flip_x(rtl, r, at);
         icons::paint(ui.painter(), Rect::from_center_size(pos2(x(r.min.x + 8.0), r.center().y), vec2(12.0, 12.0)), icon, t.icon_secondary);
         let align = if rtl { Align2::RIGHT_CENTER } else { Align2::LEFT_CENTER };
-        ui.painter().text(pos2(x(r.min.x + 20.0), r.center().y), align, tr("Preview"), regular(11.0), t.text);
+        ui.painter().text(pos2(x(r.min.x + 20.0), r.center().y), align, tr("Preview"), regular(text_size::BODY), t.text);
         if resp.clicked() {
             open = !open;
         }
@@ -369,7 +369,7 @@ fn preview(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId) {
     // The section's margins: 16 in from the left, 8 from the right — not 16 on both sides.
     let frame = Rect::from_min_max(pos2(r.min.x + widgets::PAD, r.min.y), pos2(r.max.x - widgets::PAD_RIGHT, r.max.y - 8.0));
     widgets::checker(&ui.painter().with_clip_rect(frame), frame, 8.0);
-    ui.painter().rect_stroke(frame, CornerRadius::same(4), Stroke::new(1.0, t.border), StrokeKind::Inside);
+    ui.painter().rect_stroke(frame, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), StrokeKind::Inside);
     if let Some(tex) = tex {
         let [tw, th] = tex.size().map(|v| v.max(1) as f32);
         // Fit the box, never past the texture's own pixels.
@@ -387,13 +387,13 @@ pub(crate) fn wide_button(ui: &mut Ui, label: &str) -> bool {
         let w = ui.available_width();
         let (r, resp) = ui.allocate_exact_size(vec2(w, FIELD_H), Sense::click());
         if resp.hovered() {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
         }
-        ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
+        ui.painter().rect_stroke(r, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
         // One line inside the button: a long layer name ends with an ellipsis and shows in full on
         // hover (#1650).
         let shown = widgets::elide(ui, &label.replace(['\r', '\n'], " "), w - 16.0);
-        let galley = ui.painter().layout_no_wrap(shown.clone(), regular(11.0), t.text);
+        let galley = ui.painter().layout_no_wrap(shown.clone(), regular(text_size::BODY), t.text);
         ui.painter().galley(r.center() - galley.size() / 2.0, galley, t.text);
         let resp = if shown == label { resp } else { resp.on_hover_text(label) };
         clicked = resp.clicked();

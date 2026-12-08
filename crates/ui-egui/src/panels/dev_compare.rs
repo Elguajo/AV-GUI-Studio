@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::FigApp;
 use crate::i18n::{tr, tr_noop, trf, trn};
 use crate::icons::Icon;
-use crate::theme::{ACCENT, DEV_CHANGED, Tokens, regular, semibold};
+use crate::theme::{ACCENT, DEV_CHANGED, Tokens, radius, regular, semibold, space, text_size};
 use crate::widgets;
 
 /// Width of the list of changes.
@@ -266,25 +266,25 @@ enum Action {
 pub(crate) fn header(ui: &mut Ui, t: &Tokens, title: &str, name: &str, mode: &mut Mode, open: &mut bool) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
     let p = ui.painter();
-    let title = p.layout_no_wrap(title.into(), semibold(13.0), t.text);
+    let title = p.layout_no_wrap(title.into(), semibold(text_size::LARGE), t.text);
     let tw = title.size().x;
     p.galley(pos2(r.min.x + 16.0, r.center().y - title.size().y / 2.0), title, t.text);
     let name = widgets::elide(ui, name, 320.0);
-    ui.painter().text(pos2(r.min.x + 28.0 + tw, r.center().y), Align2::LEFT_CENTER, name, regular(12.0), t.text_secondary);
+    ui.painter().text(pos2(r.min.x + 28.0 + tw, r.center().y), Align2::LEFT_CENTER, name, regular(text_size::MEDIUM), t.text_secondary);
     // Side by side / overlay, as a two-way switch left of the close button.
     let modes = [(Mode::SideBySide, tr("Side by side")), (Mode::Overlay, tr("Overlay"))];
     let mut x = r.max.x - 48.0;
     for (m, label) in modes.iter().rev() {
-        let g = ui.painter().layout_no_wrap((*label).into(), regular(11.0), t.text);
+        let g = ui.painter().layout_no_wrap((*label).into(), regular(text_size::BODY), t.text);
         let cell = Rect::from_min_max(pos2(x - g.size().x - 20.0, r.center().y - 12.0), pos2(x, r.center().y + 12.0));
         let resp = ui.interact(cell, Id::unique(("compare_mode", label)), Sense::click());
         let on = *mode == *m;
         crate::a11y::tab(&resp, label, on);
         if on {
-            ui.painter().rect_filled(cell, CornerRadius::same(5), t.field);
-            ui.painter().rect_stroke(cell, CornerRadius::same(5), Stroke::new(1.0, t.border), StrokeKind::Inside);
+            ui.painter().rect_filled(cell, CornerRadius::same(radius::MEDIUM), t.field);
+            ui.painter().rect_stroke(cell, CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), StrokeKind::Inside);
         } else if resp.hovered() {
-            ui.painter().rect_filled(cell, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(cell, CornerRadius::same(radius::MEDIUM), t.hover);
         }
         ui.painter().galley(cell.center() - g.size() / 2.0, g, if on { t.text } else { t.text_secondary });
         if resp.clicked() {
@@ -309,7 +309,7 @@ pub(crate) fn header(ui: &mut Ui, t: &Tokens, title: &str, name: &str, mode: &mu
 pub(crate) fn message(ui: &Ui, t: &Tokens, r: Rect, msg: &str) {
     let p = ui.painter_at(r);
     p.rect_filled(r, CornerRadius::ZERO, t.canvas);
-    let g = p.layout(msg.into(), regular(12.0), t.text_secondary, (r.width() - 120.0).max(120.0));
+    let g = p.layout(msg.into(), regular(text_size::MEDIUM), t.text_secondary, (r.width() - 120.0).max(120.0));
     p.galley(r.center() - g.size() / 2.0, g, t.text_secondary);
 }
 
@@ -329,7 +329,7 @@ pub(crate) fn images(ui: &mut Ui, t: &Tokens, r: Rect, shots: [(&Shot, &str); 2]
             let right = Rect::from_min_size(pos2(left.max.x + 24.0, area.min.y), vec2(w, area.height()));
             for (shot, half, label) in [(before, left, before_label), (after, right, after_label)] {
                 let place = Place::fit(half, shot.size());
-                p.text(pos2(place.min.x, label_y), Align2::LEFT_CENTER, label, semibold(11.0), t.text_secondary);
+                p.text(pos2(place.min.x, label_y), Align2::LEFT_CENTER, label, semibold(text_size::BODY), t.text_secondary);
                 pane(&p, t, place, shot, hovered);
             }
         }
@@ -341,8 +341,8 @@ pub(crate) fn images(ui: &mut Ui, t: &Tokens, r: Rect, shots: [(&Shot, &str); 2]
             let split_x = img.min.x + img.width() * *split;
             pane(&p, t, place, after, hovered);
             pane(&p.with_clip_rect(Rect::from_min_max(r.min, pos2(split_x, r.max.y))), t, place, before, hovered);
-            p.text(pos2(img.min.x, label_y), Align2::LEFT_CENTER, before_label, semibold(11.0), t.text_secondary);
-            p.text(pos2(img.max.x, label_y), Align2::RIGHT_CENTER, after_label, semibold(11.0), t.text_secondary);
+            p.text(pos2(img.min.x, label_y), Align2::LEFT_CENTER, before_label, semibold(text_size::BODY), t.text_secondary);
+            p.text(pos2(img.max.x, label_y), Align2::RIGHT_CENTER, after_label, semibold(text_size::BODY), t.text_secondary);
             // The slider: a line with a knob, dragged (or clicked) anywhere over the images.
             let resp = ui.interact(img, Id::unique("compare_split"), Sense::click_and_drag());
             if let Some(pos) = resp.interact_pointer_pos().filter(|_| resp.dragged() || resp.clicked()) {
@@ -392,7 +392,7 @@ fn list(ui: &mut Ui, t: &Tokens, cmp: &Comparison, from_version: bool, hovered: 
         trn("{n} layers · {parts}", cmp.changes.len(), &[("parts", &parts.join(", "))])
     };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::hover());
-    ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, summary, semibold(11.0), t.text);
+    ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, summary, semibold(text_size::BODY), t.text);
     let mut now_hovered = None;
     egui::ScrollArea::vertical().id_salt("compare_list").auto_shrink([false, false]).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
@@ -436,20 +436,20 @@ pub(crate) fn change_row(
     let resp = resp.on_hover_text(tip);
     crate::a11y::list_item(&resp, &format!("{} {name}", tr(kind.label())), selected);
     if selected {
-        ui.painter().rect_filled(row.shrink2(vec2(8.0, 1.0)), CornerRadius::same(5), t.selected_row);
+        ui.painter().rect_filled(row.shrink2(vec2(8.0, 1.0)), CornerRadius::same(radius::MEDIUM), t.selected_row);
     } else if resp.hovered() {
-        ui.painter().rect_filled(row.shrink2(vec2(8.0, 1.0)), CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(row.shrink2(vec2(8.0, 1.0)), CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let col = kind_color(t, kind);
-    let tag = ui.painter().layout_no_wrap(tr(kind.label()).into(), semibold(9.0), col);
+    let tag = ui.painter().layout_no_wrap(tr(kind.label()).into(), semibold(text_size::MICRO), col);
     let tag_r = Rect::from_min_size(pos2(row.max.x - 16.0 - tag.size().x - 10.0, row.center().y - 8.0), vec2(tag.size().x + 10.0, 16.0));
-    ui.painter().rect_filled(tag_r, CornerRadius::same(4), col.gamma_multiply(0.15));
+    ui.painter().rect_filled(tag_r, CornerRadius::same(radius::MEDIUM), col.gamma_multiply(0.15));
     ui.painter().galley(tag_r.center() - tag.size() / 2.0, tag, col);
     ui.painter().circle_filled(pos2(row.min.x + indent + 3.0, row.center().y), 3.0, col);
     let name = if layers > 1 { trf("{name} ({layers} layers)", &[("name", &name), ("layers", &layers)]) } else { name.to_string() };
     let name = widgets::elide(ui, &name, (tag_r.min.x - row.min.x - indent - 20.0).max(20.0));
     let strike = kind == ChangeKind::Removed;
-    let galley = ui.painter().layout_no_wrap(name, regular(11.0), if strike { t.text_secondary } else { t.text });
+    let galley = ui.painter().layout_no_wrap(name, regular(text_size::BODY), if strike { t.text_secondary } else { t.text });
     let at = pos2(row.min.x + indent + 12.0, row.center().y - galley.size().y / 2.0);
     if strike {
         let y = at.y + galley.size().y / 2.0;
@@ -466,12 +466,12 @@ pub(crate) fn property_lines<'a>(ui: &mut Ui, t: &Tokens, depth: usize, lines: i
     for text in lines {
         any = true;
         let width = ui.available_width() - indent - 28.0;
-        let g = ui.painter().layout(text.to_string(), regular(10.0), t.text_secondary, width.max(40.0));
+        let g = ui.painter().layout(text.to_string(), regular(text_size::SMALL), t.text_secondary, width.max(40.0));
         let (pr, _) = ui.allocate_exact_size(vec2(ui.available_width(), g.size().y + 4.0), Sense::hover());
         ui.painter().galley(pos2(pr.min.x + indent + 12.0, pr.min.y + 2.0), g, t.text_secondary);
     }
     if any {
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
     }
 }
 
@@ -483,7 +483,7 @@ fn footer(ui: &mut Ui, t: &Tokens, cmp: &Comparison, ready: bool, versions: &[Ve
     let mut out = None;
     let inner = Rect::from_min_max(pos2(r.min.x + 16.0, r.min.y + 1.0), pos2(r.max.x - 16.0, r.max.y));
     ui.scope_builder(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
+        ui.spacing_mut().item_spacing.x = space::M;
         if !versions.is_empty() {
             widgets::label(ui, tr("Compare with"), t.text_secondary);
             let picked = version.and_then(|v| versions.iter().find(|(id, ..)| id == v));
@@ -504,7 +504,7 @@ fn footer(ui: &mut Ui, t: &Tokens, cmp: &Comparison, ready: bool, versions: &[Ve
         }
     });
     ui.scope_builder(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
+        ui.spacing_mut().item_spacing.x = space::M;
         if version.is_none() {
             let resolve = widgets::button(ui, tr("Resolve change"), true, cmp.changed)
                 .on_hover_text(tr("Back to Ready for dev: the next change compares with how it is now"));

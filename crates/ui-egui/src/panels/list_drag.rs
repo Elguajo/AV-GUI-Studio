@@ -9,7 +9,7 @@
 use egui::{AsIdSalt, Id, Rect, Sense, Ui, pos2, vec2};
 
 use crate::icons::{self, Icon};
-use crate::theme::{Tokens, regular};
+use crate::theme::{Tokens, regular, text_size};
 use crate::widgets::{self, PAD};
 
 /// The id of list `list` (any hashable key, e.g. `"fills"`).
@@ -133,7 +133,7 @@ impl ListDrag {
         }
         if let (Some(p), Some(label)) = (pos, self.label) {
             let t = Tokens::get(ui.ctx());
-            let galley = ui.painter().layout_no_wrap(label, regular(11.0), t.text);
+            let galley = ui.painter().layout_no_wrap(label, regular(text_size::BODY), t.text);
             widgets::drag_ghost(ui.ctx(), p, galley);
         }
         if !released {

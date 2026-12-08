@@ -15,7 +15,7 @@ use serde_json::json;
 use crate::FigApp;
 use crate::dev_compare::{self, BAR_H, LIST_W, Mode, Shot};
 use crate::i18n::{tr, trf, trn};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, regular, semibold, space, text_size};
 use crate::widgets;
 
 /// The open review dialog.
@@ -76,11 +76,11 @@ pub fn banner(app: &mut FigApp, ctx: &egui::Context, canvas: Rect) {
     let (file, name, active) = (m.doc.name.clone(), b.name.clone(), b.state == BranchState::Active);
     let t = Tokens::get(ctx);
     let review = widgets::canvas_banner(ctx, Id::unique("branch_banner"), canvas, |ui| {
-        ui.label(egui::RichText::new(format!("“{name}”")).font(semibold(11.0)).color(t.text));
+        ui.label(egui::RichText::new(format!("“{name}”")).font(semibold(text_size::BODY)).color(t.text));
         let state =
             if active { trf("Branch of {file}", &[("file", &file)]) } else { trf("Branch of {file} · merged or archived", &[("file", &file)]) };
-        ui.label(egui::RichText::new(state).font(regular(11.0)).color(t.text_secondary));
-        ui.add_space(4.0);
+        ui.label(egui::RichText::new(state).font(regular(text_size::BODY)).color(t.text_secondary));
+        ui.add_space(space::XS);
         widgets::button(ui, tr("Review and merge"), true, active).clicked()
     });
     if review {
@@ -217,7 +217,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
 /// A section title with a count.
 fn title(ui: &mut Ui, t: &Tokens, text: &str, n: usize) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
-    ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, format!("{text} · {n}"), semibold(11.0), t.text);
+    ui.painter().text(pos2(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER, format!("{text} · {n}"), semibold(text_size::BODY), t.text);
 }
 
 /// Conflicts with their choice, then each side's changes; a click on a layer shows its frame.
@@ -260,14 +260,14 @@ fn list(
                 let pick = picks.get(&c.key).copied();
                 for (side, side_name, value) in [(Side::Branch, tr("Branch"), &c.branch), (Side::Main, tr("Main"), &c.main)] {
                     ui.horizontal(|ui| {
-                        ui.add_space(28.0);
+                        ui.add_space(space::XXL);
                         let text = widgets::elide(ui, &format!("{side_name}: {value}"), 200.0);
                         if widgets::radio(ui, pick == Some(side), &text) {
                             out = Some(Action::Pick(c.key.clone(), side));
                         }
                     });
                 }
-                ui.add_space(6.0);
+                ui.add_space(space::S);
             }
             widgets::separator(ui);
         }
@@ -301,7 +301,7 @@ fn list(
             if side.truncated {
                 widgets::note(ui, tr("Only the first changed layers are listed."), t.text_secondary);
             }
-            ui.add_space(8.0);
+            ui.add_space(space::M);
         }
     });
     *hovered = now_hovered;
@@ -323,13 +323,13 @@ fn footer(ui: &mut Ui, t: &Tokens, r: &Review, picks: &BTreeMap<String, Side>) -
         pos2(rect.min.x + 16.0, rect.center().y),
         Align2::LEFT_CENTER,
         status,
-        regular(11.0),
+        regular(text_size::BODY),
         if left > 0 { t.danger } else { t.text_secondary },
     );
     let mut out = None;
     let inner = Rect::from_min_max(pos2(rect.min.x + 16.0, rect.min.y + 1.0), pos2(rect.max.x - 16.0, rect.max.y));
     ui.scope_builder(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
+        ui.spacing_mut().item_spacing.x = space::M;
         let ready = active && left == 0;
         if widgets::button(ui, tr("Merge into main"), true, ready)
             .on_hover_text(tr("Merge the branch into the main file (one undo step) and archive it"))

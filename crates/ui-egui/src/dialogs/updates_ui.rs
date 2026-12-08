@@ -125,7 +125,7 @@ pub(crate) fn show(app: &mut FigApp, ctx: &egui::Context) {
                 if let Some(msg) = &app.updates_rt.status_message {
                     ui.label(msg);
                 }
-                ui.add_space(8.0);
+                ui.add_space(crate::theme::space::M);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button(tr("Close")).clicked() {
                         close = true;

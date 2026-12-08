@@ -17,7 +17,7 @@ use crate::icons::{self, Icon};
 use crate::list_drag::ListDrag;
 use crate::proto_panel::{action_fields, action_of, action_summary, targets_for, value_json};
 use crate::right::{menu_check, menu_item, menu_popup, row, row_rect};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, radius, regular, semibold, text_size};
 use crate::widgets::{self, BindEvent, FIELD_H, FieldEdit, Lead, PAD};
 
 /// An action of an interaction being edited: the layer, the interaction, the action's path
@@ -190,14 +190,14 @@ pub fn action_list(app: &mut FigApp, ui: &mut Ui, cx: &Cx, list: &[Action], pref
 /// A text button with an icon ("+ Add action").
 fn link_button(ui: &mut Ui, icon: Icon, label: &str) -> egui::Response {
     let t = Tokens::get(ui.ctx());
-    let galley = ui.painter().layout_no_wrap(label.to_string(), regular(11.0), t.text_secondary);
+    let galley = ui.painter().layout_no_wrap(label.to_string(), regular(text_size::BODY), t.text_secondary);
     let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 28.0, FIELD_H), Sense::click());
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let col = if resp.hovered() { t.text } else { t.text_secondary };
     icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 11.0, r.center().y), vec2(12.0, 12.0)), icon, col);
-    ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::LEFT_CENTER, label, regular(11.0), col);
+    ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::LEFT_CENTER, label, regular(text_size::BODY), col);
     resp
 }
 
@@ -268,11 +268,11 @@ fn action_item(app: &mut FigApp, ui: &mut Ui, item: ActionItem<'_, '_>) -> (Rect
         } else {
             let (r, resp) = ui.allocate_exact_size(vec2(w, FIELD_H), Sense::click());
             if resp.hovered() {
-                ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+                ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
             }
             let text = action_summary(cx.doc, a);
             let shown = widgets::elide(ui, &text, w - 12.0);
-            ui.painter().text(pos2(r.min.x + 6.0, r.center().y), Align2::LEFT_CENTER, &shown, regular(11.0), t.text);
+            ui.painter().text(pos2(r.min.x + 6.0, r.center().y), Align2::LEFT_CENTER, &shown, regular(text_size::BODY), t.text);
             let resp = if shown != text { resp.on_hover_text(text) } else { resp };
             if resp.clicked() {
                 set_open(ui.ctx(), cx, slot.path.clone());
@@ -362,7 +362,7 @@ fn block_header(app: &mut FigApp, ui: &mut Ui, slot: &Slot, b: usize, label: &st
     row(ui, 28.0, |ui| {
         let buttons = if cond.is_some() { 56.0 } else { 24.0 };
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width() - buttons, FIELD_H), Sense::hover());
-        ui.painter().text(r.left_center(), Align2::LEFT_CENTER, label, semibold(11.0), t.text);
+        ui.painter().text(r.left_center(), Align2::LEFT_CENTER, label, semibold(text_size::BODY), t.text);
         if let Some(c) = cond {
             let id = text_mode_id(slot, b);
             let builder = simple(c).is_some();
@@ -683,7 +683,7 @@ where
     });
     if let Some(m) = error {
         let w = ui.available_width();
-        let galley = ui.painter().layout(m, regular(10.5), t.danger, (w - 2.0 * PAD).max(40.0));
+        let galley = ui.painter().layout(m, regular(text_size::BODY), t.danger, (w - 2.0 * PAD).max(40.0));
         let (r, _) = ui.allocate_exact_size(vec2(w, galley.size().y + 6.0), Sense::hover());
         ui.painter().galley(pos2(r.min.x + PAD, r.min.y), galley, t.danger);
     }

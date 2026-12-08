@@ -5,7 +5,7 @@
 use egui::{Color32, CornerRadius, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2, pos2, vec2};
 
 use crate::FigApp;
-use crate::theme::{Tokens, semibold};
+use crate::theme::{Tokens, radius, semibold, text_size};
 
 /// Space between a label and the line it labels (or another label), in screen pixels.
 const GAP: f32 = 4.0;
@@ -37,10 +37,10 @@ pub fn draw(app: &FigApp, painter: &egui::Painter, t: &Tokens, avoid: Option<Rec
             labels.push((a, b, l.clone()));
         }
     }
-    let galleys: Vec<_> = labels.iter().map(|(_, _, l)| painter.layout_no_wrap(l.clone(), semibold(10.0), Color32::WHITE)).collect();
+    let galleys: Vec<_> = labels.iter().map(|(_, _, l)| painter.layout_no_wrap(l.clone(), semibold(text_size::SMALL), Color32::WHITE)).collect();
     let lines: Vec<(Pos2, Pos2, Vec2)> = labels.iter().zip(&galleys).map(|((a, b, _), g)| (*a, *b, g.size() + PAD * 2.0)).collect();
     for (r, g) in place_labels(&lines, avoid.as_slice()).into_iter().zip(galleys) {
-        painter.rect_filled(r, CornerRadius::same(3), t.guide);
+        painter.rect_filled(r, CornerRadius::same(radius::SMALL), t.guide);
         painter.galley(r.min + PAD, g, Color32::WHITE);
     }
 }

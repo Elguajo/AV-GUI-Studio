@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::FigApp;
 use crate::i18n::{tr, trf, trn};
 use crate::icons::{self, Icon};
-use crate::theme::{ACCENT, Tokens, regular, semibold};
+use crate::theme::{ACCENT, Tokens, radius, regular, semibold, space, text_size};
 
 const PIN: f32 = 28.0;
 const POPOVER_W: f32 = 300.0;
@@ -27,6 +27,9 @@ pub const REACTIONS: [&str; 8] = ["👍", "❤", "😂", "🎉", "👀", "🙏",
 /// Names the @mention picker lists at most.
 const MENTION_ROWS: usize = 6;
 /// A speech bubble: round on three corners, pointed at its spot.
+/// An emoji in the reaction picker: drawn as a picture, larger than any text size.
+const REACTION_EMOJI: f32 = 16.0;
+
 const BUBBLE: CornerRadius = CornerRadius { nw: 14, ne: 14, se: 14, sw: 0 };
 
 /// Comment UI state.
@@ -191,8 +194,8 @@ pub fn cluster(points: &[Pos2], r: f32) -> Vec<Vec<usize>> {
 /// A message's text with its @mentions of `people` picked out, wrapped at `width`.
 pub fn rich_text(text: &str, people: &[&str], color: Color32, mention_color: Color32, width: f32) -> LayoutJob {
     let mut job = LayoutJob::default();
-    let plain = TextFormat { font_id: regular(12.0), color, ..Default::default() };
-    let mention = TextFormat { font_id: semibold(12.0), color: mention_color, ..Default::default() };
+    let plain = TextFormat { font_id: regular(text_size::MEDIUM), color, ..Default::default() };
+    let mention = TextFormat { font_id: semibold(text_size::MEDIUM), color: mention_color, ..Default::default() };
     let mut at = 0;
     for r in mention_ranges(text, people) {
         job.append(text.get(at..r.start).unwrap_or(""), 0.0, plain.clone());
@@ -355,7 +358,7 @@ fn paint_pin(painter: &egui::Painter, r: Rect, p: &Pin, hot: bool) {
     painter.rect_stroke(r, BUBBLE, Stroke::new(1.0, Color32::from_black_alpha(30)), StrokeKind::Inside);
     let fill = if p.resolved { Color32::from_gray(150) } else { author_color(&p.author) };
     painter.circle_filled(r.center(), 11.0, fill);
-    painter.text(r.center(), Align2::CENTER_CENTER, figcraft_engine::live::initials(&p.author), semibold(9.0), Color32::WHITE);
+    painter.text(r.center(), Align2::CENTER_CENTER, figcraft_engine::live::initials(&p.author), semibold(text_size::MICRO), Color32::WHITE);
     if p.unread {
         let c = r.right_top() + vec2(-2.0, 2.0);
         painter.circle_filled(c, 4.5, Color32::WHITE);
@@ -377,8 +380,8 @@ fn paint_cluster(painter: &egui::Painter, at: Pos2, n: usize, hot: bool) {
     painter.rect_filled(r, BUBBLE, if hot { ACCENT } else { Color32::WHITE });
     painter.rect_stroke(r, BUBBLE, edge, StrokeKind::Inside);
     let inner = r.shrink(3.0);
-    painter.rect_filled(inner, CornerRadius::same(11), Color32::from_gray(44));
-    painter.text(inner.center(), Align2::CENTER_CENTER, n.to_string(), semibold(11.0), Color32::WHITE);
+    painter.rect_filled(inner, CornerRadius::same(radius::FULL), Color32::from_gray(44));
+    painter.text(inner.center(), Align2::CENTER_CENTER, n.to_string(), semibold(text_size::BODY), Color32::WHITE);
 }
 
 /// Draw the pins, clusters and the draft pin.
@@ -520,14 +523,15 @@ fn composer(ui: &mut Ui, id: Id, text: &mut String, hint: &str, people: &[String
             submit = true;
         }
     }
-    let frame = egui::Frame::NONE.fill(t.field).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::symmetric(8, 6));
+    let frame =
+        egui::Frame::NONE.fill(t.field).corner_radius(CornerRadius::same(radius::MEDIUM)).inner_margin(crate::theme::margin_xy(space::M, space::S));
     let mut cursor = None;
     frame.show(ui, |ui| {
         ui.horizontal(|ui| {
             let out = egui::TextEdit::multiline(text)
                 .id(id)
                 .hint_text(hint)
-                .font(regular(12.0))
+                .font(regular(text_size::MEDIUM))
                 .frame(egui::Frame::NONE)
                 .desired_rows(1)
                 .desired_width(ui.available_width() - 30.0)
@@ -574,15 +578,15 @@ fn composer(ui: &mut Ui, id: Id, text: &mut String, hint: &str, people: &[String
         _ => {}
     }
     if pick.field == Some(id) && pick.active() {
-        ui.add_space(4.0);
+        ui.add_space(space::XS);
         let mut chosen = None;
         for (k, name) in pick.names.iter().enumerate() {
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
             if k == pick.sel || resp.hovered() {
-                ui.painter().rect_filled(r, CornerRadius::same(5), if k == pick.sel { t.selected_row } else { t.hover });
+                ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), if k == pick.sel { t.selected_row } else { t.hover });
             }
             avatar(ui.painter(), pos2(r.min.x + 14.0, r.center().y), 9.0, name);
-            ui.painter().text(pos2(r.min.x + 30.0, r.center().y), Align2::LEFT_CENTER, name, regular(12.0), t.text);
+            ui.painter().text(pos2(r.min.x + 30.0, r.center().y), Align2::LEFT_CENTER, name, regular(text_size::MEDIUM), t.text);
             if resp.clicked() {
                 chosen = Some(name.clone());
             }
@@ -624,7 +628,7 @@ fn hover_button(ui: &mut Ui, id: Id, icon: Icon, show: bool, tip: &str) -> egui:
         return resp;
     }
     if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(4), t.hover);
+        ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     icons::paint(ui.painter(), r.shrink(2.0), icon, t.icon_secondary);
     resp.on_hover_text(tip)
@@ -632,14 +636,14 @@ fn hover_button(ui: &mut Ui, id: Id, icon: Icon, show: bool, tip: &str) -> egui:
 
 /// A message's author, with a small "Agent" label when an AI agent wrote it.
 fn author_name(ui: &mut Ui, t: &Tokens, m: &Message) {
-    ui.label(egui::RichText::new(&m.author).font(semibold(12.0)).color(t.text));
+    ui.label(egui::RichText::new(&m.author).font(semibold(text_size::MEDIUM)).color(t.text));
     if !m.agent {
         return;
     }
-    let galley = ui.painter().layout_no_wrap(tr("Agent").to_string(), semibold(10.0), t.text_secondary);
+    let galley = ui.painter().layout_no_wrap(tr("Agent").to_string(), semibold(text_size::SMALL), t.text_secondary);
     let (r, resp) = ui.allocate_exact_size(galley.size() + vec2(8.0, 2.0), Sense::hover());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, tr("Agent")));
-    ui.painter().rect_filled(r, CornerRadius::same(4), t.hover);
+    ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), t.hover);
     ui.painter().galley(r.center() - galley.size() / 2.0, galley, t.text_secondary);
 }
 
@@ -671,10 +675,10 @@ fn message(
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
             avatar(ui.painter(), r.center(), 12.0, &m.author);
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             author_name(ui, &t, m);
             let when = if m.edited > 0 { trf("{when} · edited", &[("when", &ago(m.created))]) } else { ago(m.created) };
-            ui.label(egui::RichText::new(when).font(regular(11.0)).color(t.text_tertiary));
+            ui.label(egui::RichText::new(when).font(regular(text_size::BODY)).color(t.text_tertiary));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if m.author == cx.me {
                     let menu = Id::unique(("comment_msg_more_menu", id, i));
@@ -710,9 +714,9 @@ fn message(
                             let on = m.reacted(e, cx.me);
                             let (r, resp) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
                             if on || resp.hovered() {
-                                ui.painter().rect_filled(r, CornerRadius::same(6), if on { t.selected_row } else { t.hover });
+                                ui.painter().rect_filled(r, CornerRadius::same(radius::MEDIUM), if on { t.selected_row } else { t.hover });
                             }
-                            ui.painter().text(r.center(), Align2::CENTER_CENTER, e, regular(16.0), t.text);
+                            ui.painter().text(r.center(), Align2::CENTER_CENTER, e, regular(REACTION_EMOJI), t.text);
                             if resp.clicked() {
                                 let mut p = message_params(id, i);
                                 p["emoji"] = json!(e);
@@ -734,7 +738,7 @@ fn message(
                             p["text"] = json!(text.trim());
                             *act = Some(Act::Run("comment.edit", p));
                         }
-                        ui.label(egui::RichText::new(tr("Enter to save · Esc to cancel")).font(regular(10.5)).color(t.text_tertiary));
+                        ui.label(egui::RichText::new(tr("Enter to save · Esc to cancel")).font(regular(text_size::BODY)).color(t.text_tertiary));
                     });
                 });
             }
@@ -748,10 +752,10 @@ fn message(
             }
         }
         if !m.reactions.is_empty() {
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             ui.horizontal_wrapped(|ui| {
                 ui.add_space(indent);
-                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+                ui.spacing_mut().item_spacing = vec2(space::XS, space::XS);
                 for r in &m.reactions {
                     let on = r.users.iter().any(|u| u == cx.me);
                     // The emoji a size up from its count.
@@ -759,12 +763,12 @@ fn message(
                     job.append(
                         &r.emoji,
                         0.0,
-                        TextFormat { font_id: regular(14.0), color: t.text, valign: egui::Align::Center, ..Default::default() },
+                        TextFormat { font_id: regular(text_size::TITLE), color: t.text, valign: egui::Align::Center, ..Default::default() },
                     );
                     job.append(
                         &r.users.len().to_string(),
                         4.0,
-                        TextFormat { font_id: regular(11.5), color: t.text, valign: egui::Align::Center, ..Default::default() },
+                        TextFormat { font_id: regular(text_size::MEDIUM), color: t.text, valign: egui::Align::Center, ..Default::default() },
                     );
                     let galley = ui.painter().layout_job(job);
                     let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(14.0, 6.0), Sense::click());
@@ -792,7 +796,7 @@ fn message(
                 }
             });
         }
-        ui.add_space(8.0);
+        ui.add_space(space::M);
     });
     ctx.data_mut(|d| d.insert_temp(hover_key, block.response.contains_pointer()));
 }
@@ -811,9 +815,9 @@ fn popover_frame(t: &Tokens) -> egui::Frame {
     egui::Frame::NONE
         .fill(t.panel)
         .stroke(Stroke::new(1.0, t.border))
-        .corner_radius(CornerRadius::same(12))
+        .corner_radius(CornerRadius::same(radius::LARGE))
         .shadow(egui::epaint::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(40) })
-        .inner_margin(egui::Margin::same(12))
+        .inner_margin(crate::theme::margin(space::L))
 }
 
 /// Escape: ends an edit, else closes the open thread or the draft (an open @mention picker takes
@@ -912,7 +916,7 @@ pub fn thread(app: &mut FigApp, ctx: &egui::Context, id: u64, anchor: Pos2, boun
             ui.set_width(POPOVER_W - 24.0);
             // Header: resolve, more, close.
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(tr("Comment")).font(semibold(12.0)).color(t.text));
+                ui.label(egui::RichText::new(tr("Comment")).font(semibold(text_size::MEDIUM)).color(t.text));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if icons::button(ui, Icon::Close, 24.0, false, tr("Close")).clicked() {
                         act = Some(Act::Close);
@@ -946,7 +950,7 @@ pub fn thread(app: &mut FigApp, ctx: &egui::Context, id: u64, anchor: Pos2, boun
                     }
                 });
             });
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                 for (i, m) in c.messages().enumerate() {
                     message(ui, &cx, i, m, &mut editing, &mut pick, &mut act);
@@ -1068,12 +1072,12 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
     let page = ds.page;
     let doc = ds.doc.clone();
     let me = me(app);
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
-        ui.label(egui::RichText::new(tr("Comments")).font(semibold(12.0)).color(t.text));
+        ui.add_space(space::XL);
+        ui.label(egui::RichText::new(tr("Comments")).font(semibold(text_size::MEDIUM)).color(t.text));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add_space(8.0);
+            ui.add_space(space::M);
             let menu = icons::button(ui, Icon::Adjust, 24.0, app.ui.comments.filter != Filter::Open, tr("Filter and sort"));
             crate::right::menu_popup(&menu).width(200.0).show(|ui| {
                 for f in Filter::ALL {
@@ -1102,9 +1106,9 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
             });
         });
     });
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
+        ui.add_space(space::XL);
         let w = ui.available_width() - 16.0;
         if let Some(s) = crate::widgets::text_field(ui, Id::unique("comment_search"), &app.ui.comments.search, w, tr("Search comments")) {
             app.ui.comments.search = s;
@@ -1112,18 +1116,20 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
     });
     // Another filter than the usual one says so, with a way back.
     if app.ui.comments.filter != Filter::Open {
-        ui.add_space(6.0);
+        ui.add_space(space::S);
         ui.horizontal(|ui| {
-            ui.add_space(16.0);
-            ui.label(egui::RichText::new(tr(app.ui.comments.filter.label())).font(regular(11.0)).color(t.text_secondary));
-            ui.add_space(4.0);
-            if ui.add(egui::Label::new(egui::RichText::new(tr("Show open")).font(regular(11.0)).color(t.accent_text)).sense(Sense::click())).clicked()
+            ui.add_space(space::XL);
+            ui.label(egui::RichText::new(tr(app.ui.comments.filter.label())).font(regular(text_size::BODY)).color(t.text_secondary));
+            ui.add_space(space::XS);
+            if ui
+                .add(egui::Label::new(egui::RichText::new(tr("Show open")).font(regular(text_size::BODY)).color(t.accent_text)).sense(Sense::click()))
+                .clicked()
             {
                 app.ui.comments.filter = Filter::Open;
             }
         });
     }
-    ui.add_space(8.0);
+    ui.add_space(space::M);
     let search = app.ui.comments.search.clone();
     let q = Query { page: None, frame: None, filter: app.ui.comments.filter, sort: app.ui.comments.sort, text: &search };
     let list = cc::query(&doc, &q, &me);
@@ -1133,11 +1139,11 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
         } else {
             (tr("No comments yet"), tr("Click anywhere on the canvas to leave one."))
         };
-        ui.add_space(24.0);
+        ui.add_space(space::XXL);
         ui.vertical_centered(|ui| {
-            ui.label(egui::RichText::new(title).font(semibold(12.0)).color(t.text_secondary));
-            ui.add_space(4.0);
-            ui.label(egui::RichText::new(sub).font(regular(11.0)).color(t.text_tertiary));
+            ui.label(egui::RichText::new(title).font(semibold(text_size::MEDIUM)).color(t.text_secondary));
+            ui.add_space(space::XS);
+            ui.label(egui::RichText::new(sub).font(regular(text_size::BODY)).color(t.text_tertiary));
         });
         return;
     }
@@ -1148,16 +1154,16 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
     for c in list {
         if by_page && last_page != Some(c.page) {
             last_page = Some(c.page);
-            ui.add_space(4.0);
+            ui.add_space(space::XS);
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
+                ui.add_space(space::XL);
                 let name = doc.node(c.page).map(|n| n.name.clone()).unwrap_or_default();
-                ui.label(egui::RichText::new(name).font(semibold(11.0)).color(t.text_secondary));
+                ui.label(egui::RichText::new(name).font(semibold(text_size::BODY)).color(t.text_secondary));
             });
-            ui.add_space(2.0);
+            ui.add_space(space::XXS);
         }
         let w = ui.available_width();
-        let body = ui.painter().layout(c.first.text.clone(), regular(12.0), t.text, w - 64.0);
+        let body = ui.painter().layout(c.first.text.clone(), regular(text_size::MEDIUM), t.text, w - 64.0);
         let lines = body.rows.len().clamp(1, 3) as f32;
         let (r, resp) = ui.allocate_exact_size(vec2(w, 52.0 + 16.0 * lines), Sense::click());
         if app.ui.comments.open == Some(c.id) {
@@ -1173,9 +1179,15 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
             ui.painter().circle_filled(pos2(r.min.x + 8.0, r.min.y + 22.0), 3.5, ACCENT);
         }
         avatar(ui.painter(), pos2(r.min.x + 28.0, r.min.y + 22.0), 12.0, &c.first.author);
-        let name_font = if unread { semibold(12.0) } else { regular(12.0) };
+        let name_font = if unread { semibold(text_size::MEDIUM) } else { regular(text_size::MEDIUM) };
         ui.painter().text(pos2(r.min.x + 48.0, r.min.y + 22.0), Align2::LEFT_CENTER, &c.first.author, name_font, t.text);
-        ui.painter().text(pos2(r.max.x - 16.0, r.min.y + 22.0), Align2::RIGHT_CENTER, ago(c.last_activity()), regular(11.0), t.text_tertiary);
+        ui.painter().text(
+            pos2(r.max.x - 16.0, r.min.y + 22.0),
+            Align2::RIGHT_CENTER,
+            ago(c.last_activity()),
+            regular(text_size::BODY),
+            t.text_tertiary,
+        );
         let clip = Rect::from_min_size(pos2(r.min.x + 48.0, r.min.y + 38.0), vec2(w - 64.0, 16.0 * lines));
         ui.painter().with_clip_rect(clip).galley(clip.min, body, t.text);
         // The thread's frame and page, replies, state.
@@ -1193,7 +1205,7 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
             meta.push(tr("Resolved").into());
         }
         if !meta.is_empty() {
-            let galley = ui.painter().layout_no_wrap(meta.join(" · "), regular(11.0), t.text_secondary);
+            let galley = ui.painter().layout_no_wrap(meta.join(" · "), regular(text_size::BODY), t.text_secondary);
             let at = pos2(r.min.x + 48.0, r.max.y - 12.0 - galley.size().y / 2.0);
             ui.painter().with_clip_rect(Rect::from_min_max(pos2(at.x, r.min.y), pos2(r.max.x - 16.0, r.max.y))).galley(at, galley, t.text_secondary);
         }

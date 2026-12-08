@@ -100,6 +100,63 @@ pub const DEV_READY: Color32 = Color32::from_rgb(0x08, 0x7D, 0x4F);
 pub const DEV_CHANGED: Color32 = Color32::from_rgb(0xA7, 0x5B, 0x00);
 pub const DEV_COMPLETED: Color32 = Color32::from_rgb(0x6E, 0x6E, 0x73);
 
+/// The type scale: every size of interface text, in points. Figma UI3's compact density is the
+/// reference (11 pt body text, 13 pt large body). Code takes a size from here, never a number of
+/// its own; a test fails on a font size written as a number (`theme_scale_tests`).
+pub mod text_size {
+    /// Ruler numbers, avatar initials, small tags on the canvas.
+    pub const MICRO: f32 = 9.0;
+    /// Hints, captions and secondary details.
+    pub const SMALL: f32 = 10.0;
+    /// The default: labels, fields, layer rows, buttons.
+    pub const BODY: f32 = 11.0;
+    /// Emphasised body text: menu items, toolbar labels, file names, search fields.
+    pub const MEDIUM: f32 = 12.0;
+    /// Section headings and large body text.
+    pub const LARGE: f32 = 13.0;
+    /// Dialog and panel titles, the Actions search field.
+    pub const TITLE: f32 = 14.0;
+    /// Page titles on Home.
+    pub const DISPLAY: f32 = 18.0;
+}
+
+/// Corner radii, in points (UI3's small, medium and large, plus cards and round shapes).
+pub mod radius {
+    /// Tags, badges, checkboxes, swatches and the handles on the canvas.
+    pub const SMALL: u8 = 2;
+    /// Buttons, fields, rows, segmented controls: the default.
+    pub const MEDIUM: u8 = 5;
+    /// Cards and thumbnails on Home.
+    pub const CARD: u8 = 8;
+    /// Popovers, menus, dialogs and the floating toolbars.
+    pub const LARGE: u8 = 13;
+    /// Round: a circle or a pill whatever the size (egui caps a radius at half the shorter side).
+    pub const FULL: u8 = u8::MAX;
+}
+
+/// Spacing, in points: gaps (`add_space`, `item_spacing`) and margins, on a 2/4 pt grid.
+pub mod space {
+    pub const XXS: f32 = 2.0;
+    pub const XS: f32 = 4.0;
+    pub const S: f32 = 6.0;
+    pub const M: f32 = 8.0;
+    pub const L: f32 = 12.0;
+    pub const XL: f32 = 16.0;
+    pub const XXL: f32 = 24.0;
+    pub const XXXL: f32 = 32.0;
+    pub const HUGE: f32 = 40.0;
+}
+
+/// A margin of `all` points on every side, from [`space`].
+pub const fn margin(all: f32) -> egui::Margin {
+    egui::Margin::same(all as i8)
+}
+
+/// A margin of `x` points left and right and `y` top and bottom, from [`space`].
+pub const fn margin_xy(x: f32, y: f32) -> egui::Margin {
+    egui::Margin::symmetric(x as i8, y as i8)
+}
+
 impl Tokens {
     pub fn light() -> Self {
         Self {
@@ -219,17 +276,17 @@ pub fn apply_with(ctx: &Context, t: Tokens, reduce_motion: bool) {
     ctx.data_mut(|d| d.insert_temp(tokens_id(), t));
     ctx.set_visuals(visuals(t));
     ctx.global_style_mut(|s| {
-        s.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        s.spacing.button_padding = egui::vec2(8.0, 4.0);
-        s.spacing.interact_size = egui::vec2(24.0, 24.0);
-        s.spacing.menu_margin = egui::Margin::same(8);
-        s.spacing.window_margin = egui::Margin::same(12);
+        s.spacing.item_spacing = egui::vec2(space::M, space::S);
+        s.spacing.button_padding = egui::vec2(space::M, space::XS);
+        s.spacing.interact_size = egui::vec2(space::XXL, space::XXL);
+        s.spacing.menu_margin = margin(space::M);
+        s.spacing.window_margin = margin(space::L);
         s.text_styles = [
-            (TextStyle::Small, FontId::new(10.0, FontFamily::Proportional)),
-            (TextStyle::Body, FontId::new(11.0, FontFamily::Proportional)),
-            (TextStyle::Button, FontId::new(11.0, FontFamily::Proportional)),
-            (TextStyle::Heading, FontId::new(13.0, FontFamily::Name("semibold".into()))),
-            (TextStyle::Monospace, FontId::new(11.0, FontFamily::Monospace)),
+            (TextStyle::Small, FontId::new(text_size::SMALL, FontFamily::Proportional)),
+            (TextStyle::Body, FontId::new(text_size::BODY, FontFamily::Proportional)),
+            (TextStyle::Button, FontId::new(text_size::BODY, FontFamily::Proportional)),
+            (TextStyle::Heading, FontId::new(text_size::LARGE, FontFamily::Name("semibold".into()))),
+            (TextStyle::Monospace, FontId::new(text_size::BODY, FontFamily::Monospace)),
         ]
         .into();
         s.interaction.tooltip_delay = 0.4;
@@ -247,15 +304,15 @@ fn visuals(t: Tokens) -> Visuals {
     v.faint_bg_color = t.hover;
     v.override_text_color = Some(t.text);
     v.window_stroke = Stroke::new(1.0, t.border);
-    v.window_corner_radius = egui::CornerRadius::same(13);
-    v.menu_corner_radius = egui::CornerRadius::same(13);
+    v.window_corner_radius = egui::CornerRadius::same(radius::LARGE);
+    v.menu_corner_radius = egui::CornerRadius::same(radius::LARGE);
     v.selection.bg_fill = t.accent.gamma_multiply(0.3);
     // Also the colour of selected text on that highlight (and a focused text box's outline): the
     // theme's readable green, not the darker one that sinks into the dark theme's highlight.
     v.selection.stroke = Stroke::new(1.0, t.accent_text);
     v.hyperlink_color = t.accent_text;
     for w in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open, &mut v.widgets.noninteractive] {
-        w.corner_radius = egui::CornerRadius::same(5);
+        w.corner_radius = egui::CornerRadius::same(radius::MEDIUM);
         w.fg_stroke = Stroke::new(1.0, t.text);
     }
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, t.border);

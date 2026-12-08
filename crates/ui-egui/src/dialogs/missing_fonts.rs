@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::FigApp;
 use crate::i18n::{tr, trf, trn};
-use crate::theme::{Tokens, regular};
+use crate::theme::{Tokens, regular, space, text_size};
 
 #[derive(Clone, Debug)]
 pub struct Shown {
@@ -130,9 +130,9 @@ fn body(ui: &mut egui::Ui, t: &Tokens, shown: &Shown) -> Clicks {
                 "This file uses fonts that aren't installed on this computer. Their text is drawn in a fallback font until you install them.",
             ))
             .color(t.text_secondary)
-            .font(regular(11.0)),
+            .font(regular(text_size::BODY)),
         );
-        ui.add_space(6.0);
+        ui.add_space(space::S);
         let jobs = downloads();
         egui::ScrollArea::vertical().id_salt("missing_fonts").max_height(260.0).show(ui, |ui| {
             for m in &shown.families {
@@ -146,7 +146,7 @@ fn body(ui: &mut egui::Ui, t: &Tokens, shown: &Shown) -> Clicks {
     if shown.consent.is_some() {
         clicks.consent = consent_prompt(ui, t);
     }
-    ui.add_space(12.0);
+    ui.add_space(space::L);
     clicks.close = crate::widgets::button(ui, tr("Close"), true, true).clicked();
     clicks
 }
@@ -191,11 +191,11 @@ fn row(ui: &mut egui::Ui, t: &Tokens, m: &Missing, job: Option<&Download>) -> bo
                 Some(Download::Failed(_)) => clicked = crate::widgets::button(ui, tr("Try again"), false, true).clicked(),
                 None => clicked = crate::widgets::button(ui, tr("Download"), false, true).clicked(),
             }
-            ui.label(RichText::new(source).color(t.text_tertiary).font(regular(11.0)));
+            ui.label(RichText::new(source).color(t.text_tertiary).font(regular(text_size::BODY)));
         });
     });
     if let Some(Download::Failed(error)) = job {
-        ui.add(egui::Label::new(RichText::new(error).color(t.danger).font(regular(11.0))).wrap());
+        ui.add(egui::Label::new(RichText::new(error).color(t.danger).font(regular(text_size::BODY))).wrap());
     }
     clicked
 }
@@ -203,9 +203,9 @@ fn row(ui: &mut egui::Ui, t: &Tokens, m: &Missing, job: Option<&Download>) -> bo
 /// Asks the user to turn downloading fonts on (the setting every Craft app shares): `Some(true)`
 /// when they allow it, `Some(false)` for Not now.
 fn consent_prompt(ui: &mut egui::Ui, t: &Tokens) -> Option<bool> {
-    ui.add_space(10.0);
+    ui.add_space(space::M);
     crate::widgets::separator(ui);
-    ui.add_space(6.0);
+    ui.add_space(space::S);
     ui.label(RichText::new(tr("Allow downloading fonts?")).strong());
     ui.add(
         egui::Label::new(
@@ -213,11 +213,11 @@ fn consent_prompt(ui: &mut egui::Ui, t: &Tokens) -> Option<bool> {
                 "Free fonts come from Google Fonts and Noto, through jsDelivr and GitHub. Each file is checked against the font index before it is installed into the font folder the Craft apps share. Nothing is downloaded until you allow it.",
             ))
             .color(t.text_secondary)
-            .font(regular(11.0)),
+            .font(regular(text_size::BODY)),
         )
         .wrap(),
     );
-    ui.add_space(6.0);
+    ui.add_space(space::S);
     ui.horizontal(|ui| {
         if crate::widgets::button(ui, tr("Allow and download"), true, true).clicked() {
             Some(true)

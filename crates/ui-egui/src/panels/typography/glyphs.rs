@@ -5,11 +5,12 @@ use super::picker::{FontPick, font_picker};
 #[cfg(test)]
 use super::spacing::{parse_letter_spacing, parse_line_height};
 use super::{Align2, Arc, Color32, CornerRadius, FIELD_H, Icon, Id, Rect, Sense, Stroke, StrokeKind, Tokens, Ui, icons, pos2, regular, tr, vec2};
+use crate::theme::{radius, space, text_size};
 
 pub(super) fn caption(ui: &mut Ui, s: &str) {
     let t = Tokens::get(ui.ctx());
-    ui.add_space(6.0);
-    ui.label(egui::RichText::new(s).font(regular(10.5)).color(t.text_secondary));
+    ui.add_space(space::S);
+    ui.label(egui::RichText::new(s).font(regular(text_size::BODY)).color(t.text_secondary));
 }
 
 /// A segmented control with short text labels (decoration, case, list…); `tip`s are English keys
@@ -17,7 +18,7 @@ pub(super) fn caption(ui: &mut Ui, s: &str) {
 pub(super) fn text_seg(ui: &mut Ui, salt: &str, items: &[(&str, &str)], active: Option<usize>, width: f32) -> Option<usize> {
     let t = Tokens::get(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(vec2(width, FIELD_H), Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::same(5), t.field);
+    ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), t.field);
     let cell = width / items.len().max(1) as f32;
     let mut out = None;
     for (i, (label, tip)) in items.iter().enumerate() {
@@ -25,16 +26,16 @@ pub(super) fn text_seg(ui: &mut Ui, salt: &str, items: &[(&str, &str)], active: 
         let resp = ui.interact(r, Id::unique(("ty_seg", salt, i)), Sense::click()).on_hover_text(tr(tip));
         crate::a11y::toggle(&resp, tr(tip), active == Some(i));
         if active == Some(i) {
-            ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(4), t.panel);
-            ui.painter().rect_stroke(r.shrink(2.0), CornerRadius::same(4), Stroke::new(1.0, t.border), StrokeKind::Inside);
+            ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(radius::MEDIUM), t.panel);
+            ui.painter().rect_stroke(r.shrink(2.0), CornerRadius::same(radius::MEDIUM), Stroke::new(1.0, t.border), StrokeKind::Inside);
         } else if resp.hovered() {
-            ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(4), t.hover);
+            ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(radius::MEDIUM), t.hover);
         }
         let col = if active == Some(i) { t.text } else { t.text_secondary };
         let galley = if *tip == "Small caps" {
             small_caps_sample(ui, label, col)
         } else {
-            ui.painter().layout_no_wrap((*label).to_string(), regular(11.5), col)
+            ui.painter().layout_no_wrap((*label).to_string(), regular(text_size::MEDIUM), col)
         };
         let gr = Rect::from_center_size(r.center(), galley.size());
         let size = galley.size();
@@ -66,8 +67,8 @@ fn small_caps_sample(ui: &Ui, label: &str, col: Color32) -> Arc<egui::Galley> {
     let mut chars = label.chars();
     let first: String = chars.next().into_iter().collect();
     let rest: String = chars.map(small_capital_to_capital).collect::<String>().to_uppercase();
-    job.append(&first, 0.0, egui::TextFormat { font_id: regular(11.5), color: col, valign: egui::Align::BOTTOM, ..Default::default() });
-    job.append(&rest, 0.0, egui::TextFormat { font_id: regular(8.5), color: col, valign: egui::Align::BOTTOM, ..Default::default() });
+    job.append(&first, 0.0, egui::TextFormat { font_id: regular(text_size::MEDIUM), color: col, valign: egui::Align::BOTTOM, ..Default::default() });
+    job.append(&rest, 0.0, egui::TextFormat { font_id: regular(text_size::MICRO), color: col, valign: egui::Align::BOTTOM, ..Default::default() });
     ui.painter().layout_job(job)
 }
 
@@ -92,25 +93,25 @@ pub(super) fn feature_row(ui: &mut Ui, tag: &str, label: &str, on: Option<bool>,
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 24.0), Sense::click());
     let resp = if supported { resp } else { resp.on_hover_text(tr("Not in this font")) };
     if resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::same(4), t.hover);
+        ui.painter().rect_filled(rect, CornerRadius::same(radius::MEDIUM), t.hover);
     }
     let b = Rect::from_min_size(pos2(rect.min.x + 4.0, rect.center().y - 7.0), vec2(14.0, 14.0));
     match on {
         Some(true) => {
-            ui.painter().rect_filled(b, CornerRadius::same(3), t.accent);
+            ui.painter().rect_filled(b, CornerRadius::same(radius::SMALL), t.accent);
             icons::paint(ui.painter(), b.shrink(1.5), Icon::Check, t.accent_on);
         }
         Some(false) => {
-            ui.painter().rect_stroke(b, CornerRadius::same(3), Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
+            ui.painter().rect_stroke(b, CornerRadius::same(radius::SMALL), Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
         }
         None => {
-            ui.painter().rect_filled(b, CornerRadius::same(3), t.accent);
+            ui.painter().rect_filled(b, CornerRadius::same(radius::SMALL), t.accent);
             ui.painter().line_segment([pos2(b.min.x + 3.5, b.center().y), pos2(b.max.x - 3.5, b.center().y)], Stroke::new(1.5, t.accent_on));
         }
     }
     let col = if supported { t.text } else { t.text_tertiary };
-    ui.painter().text(pos2(b.max.x + 8.0, rect.center().y), Align2::LEFT_CENTER, label, regular(11.0), col);
-    ui.painter().text(pos2(rect.max.x - 6.0, rect.center().y), Align2::RIGHT_CENTER, tag, regular(10.0), t.text_tertiary);
+    ui.painter().text(pos2(b.max.x + 8.0, rect.center().y), Align2::LEFT_CENTER, label, regular(text_size::BODY), col);
+    ui.painter().text(pos2(rect.max.x - 6.0, rect.center().y), Align2::RIGHT_CENTER, tag, regular(text_size::SMALL), t.text_tertiary);
     resp.clicked()
 }
 
@@ -121,6 +122,10 @@ pub(super) enum LeadGlyph {
     ParagraphSpacing,
 }
 
+/// The letter inside the line height and letter spacing glyphs: part of a drawn icon, sized to
+/// the icon rather than taken from the type scale.
+const LEAD_LETTER: f32 = 9.5;
+
 /// Paint a small original glyph for a typography field's lead.
 pub(super) fn paint_lead(p: &egui::Painter, r: Rect, g: LeadGlyph, col: Color32) {
     let c = r.center();
@@ -129,12 +134,12 @@ pub(super) fn paint_lead(p: &egui::Painter, r: Rect, g: LeadGlyph, col: Color32)
         LeadGlyph::LineHeight => {
             p.line_segment([pos2(c.x - 5.0, c.y - 6.0), pos2(c.x + 5.0, c.y - 6.0)], s);
             p.line_segment([pos2(c.x - 5.0, c.y + 6.0), pos2(c.x + 5.0, c.y + 6.0)], s);
-            p.text(c, Align2::CENTER_CENTER, "A", regular(9.5), col);
+            p.text(c, Align2::CENTER_CENTER, "A", regular(LEAD_LETTER), col);
         }
         LeadGlyph::LetterSpacing => {
             p.line_segment([pos2(c.x - 6.0, c.y - 5.0), pos2(c.x - 6.0, c.y + 5.0)], s);
             p.line_segment([pos2(c.x + 6.0, c.y - 5.0), pos2(c.x + 6.0, c.y + 5.0)], s);
-            p.text(c, Align2::CENTER_CENTER, "A", regular(9.5), col);
+            p.text(c, Align2::CENTER_CENTER, "A", regular(LEAD_LETTER), col);
         }
         LeadGlyph::ParagraphSpacing => {
             for dy in [-5.0, -2.5, 2.5, 5.0] {

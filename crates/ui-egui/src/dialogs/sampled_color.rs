@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use super::window;
 use crate::FigApp;
 use crate::i18n::tr;
-use crate::theme::Tokens;
+use crate::theme::{Tokens, space};
 use crate::widgets;
 
 /// The window's state: the colour, what to make of it and its name.
@@ -102,24 +102,24 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
             }
             ui.label(RichText::new(s.color.trim_start_matches('#').to_uppercase()).color(t.text));
         });
-        ui.add_space(8.0);
+        ui.add_space(space::M);
         if widgets::radio(ui, !s.variable, tr("Style")) {
             s.variable = false;
         }
         if widgets::radio(ui, s.variable, tr("Variable")) {
             s.variable = true;
         }
-        ui.add_space(6.0);
+        ui.add_space(space::S);
         let name = ui.add(egui::TextEdit::singleline(&mut s.name).hint_text(tr("Name")).desired_width(260.0));
         widgets::select_all_on_focus(ui, &name, &s.name);
         if ui.memory(|m| m.focused().is_none()) {
             name.request_focus();
         }
         if s.variable {
-            ui.add_space(6.0);
+            ui.add_space(space::S);
             collection_picker(ui, &mut s, &collections);
         }
-        ui.add_space(10.0);
+        ui.add_space(space::M);
         let ready = !s.name.trim().is_empty();
         ui.horizontal(|ui| {
             cancel = widgets::button(ui, tr("Cancel"), false, true).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape));
